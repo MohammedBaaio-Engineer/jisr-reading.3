@@ -2,6 +2,13 @@ name: Build APK
 
 on:
   push:
+    paths:
+      - "www/**"
+      - "assets/**"
+      - "scripts/**"
+      - "package.json"
+      - "capacitor.config.json"
+      - ".github/workflows/build.yml"
   workflow_dispatch:
 
 permissions:
@@ -13,14 +20,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
-
-      - name: Unpack project
-        run: |
-          if [ -f jisr-app.zip ]; then
-            unzip -q -o jisr-app.zip -d unpacked
-            cp -r unpacked/jisr-app/. .
-          fi
-          ls
 
       - uses: actions/setup-node@v5
         with:

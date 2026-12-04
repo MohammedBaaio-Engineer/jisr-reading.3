@@ -1,0 +1,15 @@
+{
+  "appId": "app.jisr.reading",
+  "appName": "جسر القراءة",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#EEF1F4"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_jisr",
+      "iconColor": "#1D5BD6"
+    }
+  }
+}

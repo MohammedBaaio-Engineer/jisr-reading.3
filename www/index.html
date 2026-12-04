@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>جسر القراءة الإنجليزية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=Readex+Pro:wght@500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top" style="padding-top: env(safe-area-inset-top);">
+  <div class="top-in">
+    <a class="brand" href="#path" aria-label="الرئيسية">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M2 17h20"/><path d="M4 17c0-5 3.6-8 8-8s8 3 8 8"/><path d="M8 17v-4.5M12 17V9M16 17v-4.5"/></svg></span>
+      <span><b>جسر القراءة</b><small>من العربية إلى المواقع والكورسات الإنجليزية</small></span>
+    </a>
+    <div class="top-stats">
+      <span class="pill gold" id="hdr-xp" title="نقاط الخبرة">0 XP</span>
+      <span class="pill hide-sm" id="hdr-streak" title="أيام متتالية">0 يوم</span>
+      <button class="icon-btn" id="btn-settings" type="button" aria-label="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+  </div>
+</header>
+<nav class="nav" id="nav" aria-label="الأقسام">
+    <a href="#path" data-v="path"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3.5 3.5 0 0 0 0-7H9a3.5 3.5 0 0 1 0-7h7"/></svg>المسار</a>
+    <a href="#review" data-v="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 2h12a2 2 0 0 1 2 2v12"/></svg>المراجعة<span class="badge" id="due-badge" hidden>0</span></a>
+    <a href="#words" data-v="words"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M9 7h7M9 11h5"/></svg>الكلمات</a>
+    <a href="#sims" data-v="sims"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 22h8M12 18v4M6 9l3 2-3 2M11 13h4"/></svg>المحاكاة</a>
+    <a href="#analyzer" data-v="analyzer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6M11 8v6"/></svg>المحلل</a>
+  </nav>
+
+<main id="app" aria-live="polite"></main>
+
+<div class="sheet" id="sheet" role="dialog" aria-label="معنى الكلمة">
+  <div class="sheet-top">
+    <span class="sw" id="sh-word">word</span>
+    <button class="say" id="sh-say" type="button" aria-label="انطق الكلمة"></button>
+    <button class="icon-btn" id="sh-close" type="button" aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+  </div>
+  <div class="smean" id="sh-mean"></div>
+  <div class="base" id="sh-base"></div>
+  <div class="phrase" id="sh-phrase" hidden></div>
+  <div class="ctx" id="sh-ctx" hidden></div>
+  <div class="notice" id="sh-ai" hidden></div>
+  <div class="row">
+    <button class="btn pri sm" id="sh-add" type="button">أضف للمراجعة</button>
+    <button class="btn sm" id="sh-hard" type="button">☆ لكلماتي الصعبة</button>
+    <button class="btn sm" id="sh-ask" type="button" hidden>اشرحها في سياقها</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<div class="modal-bg" id="settings" role="dialog" aria-modal="true" aria-labelledby="set-title">
+  <div class="modal">
+    <h3 id="set-title">الإعدادات</h3>
+    <div>
+      <div class="set-row"><span>فتح كل الدروس<small>للتنقل بحرية بدل الترتيب المتدرج</small></span><button class="switch" id="set-unlock" type="button" aria-label="فتح كل الدروس"></button></div>
+      <div class="set-row"><span>سرعة النطق<small>صوت المتصفح الإنجليزي</small></span><select id="set-rate"><option value="0.7">بطيء</option><option value="0.9">متوسط</option><option value="1">عادي</option></select></div>
+      <div class="set-row"><span>الهدف اليومي<small>نقاط خبرة في اليوم</small></span><select id="set-goal"><option value="20">20 XP</option><option value="40">40 XP</option><option value="60">60 XP</option></select></div>
+      <div class="set-row"><span>كلمات جديدة يومياً<small>هدف وحدات المفردات</small></span><select id="set-newgoal"><option value="10">10</option><option value="20">20</option><option value="40">40</option><option value="60">60</option></select></div>
+      <div class="set-row"><span>تثبيت الكلمة بعد الخطأ<small>عدد الأسئلة المتنوعة عن نفس الكلمة قبل الانتقال لغيرها</small></span><select id="set-drill"><option value="0">إيقاف</option><option value="3">3 أسئلة</option><option value="5">5 أسئلة</option><option value="10">10 أسئلة</option></select></div>
+      <div class="set-row"><span>نطق الكلمة تلقائياً<small>أثناء تدريب الوحدات</small></span><button class="switch" id="set-autospeak" type="button" aria-label="نطق تلقائي"></button></div>
+      <div id="notif-rows">
+        <div class="set-row"><span>إشعارات الكلمات<small>كلمة ومعناها ومثالها على جوالك</small></span><button class="switch" id="set-notif" type="button" aria-label="إشعارات الكلمات"></button></div>
+        <div class="set-row"><span>التكرار</span><select id="set-every"><option value="1">كل ساعة</option><option value="2">كل ساعتين</option><option value="3">كل 3 ساعات</option><option value="4">كل 4 ساعات</option></select></div>
+        <div class="set-row"><span>تجربة الإشعارات<small id="notif-status">…</small></span><button class="btn sm" id="notif-test" type="button">إشعار تجريبي</button></div>
+        <div class="set-row"><span>وقت الإشعارات</span><select id="set-hours"><option value="8-22">8 ص – 10 م</option><option value="9-22">9 ص – 10 م</option><option value="10-23">10 ص – 11 م</option><option value="7-21">7 ص – 9 م</option></select></div>
+      </div>
+      <div class="set-row" id="notif-web"><span>إشعارات الكلمات<small>تعمل في تطبيق أندرويد فقط، لأن صفحة الويب لا تستطيع إرسال إشعارات</small></span></div>
+      <div class="set-row"><span>نقل التقدم<small>بين الموقع والتطبيق أو بين جهازين</small></span><span class="row" style="gap:6px"><button class="btn sm" id="xfer-out" type="button">نسخ</button><button class="btn sm" id="xfer-in" type="button">لصق</button></span></div>
+      <div id="xfer-box" hidden style="display:grid;gap:6px;padding-bottom:8px"><small class="muted" id="xfer-hint"></small><textarea id="xfer-text" class="code-ta" spellcheck="false" aria-label="رمز التقدم"></textarea><button class="btn sm pri" id="xfer-apply" type="button">دمج</button></div>
+      <div class="set-row"><span>الحفظ<small id="set-sync-text">على هذا الجهاز</small></span><span class="sync" id="set-sync"><i></i></span></div>
+      <div class="set-row"><span>مسح التقدم<small>يحذف النقاط والدروس والبطاقات</small></span><button class="btn sm" id="set-reset" type="button">مسح</button></div>
+    </div>
+    <div class="row" style="justify-content:flex-end"><button class="btn pri" id="set-close" type="button">تم</button></div>
+  </div>
+</div>
+
+<!-- مكتبات Capacitor (تُنسخ أثناء البناء بواسطة scripts/patch-android.mjs) -->
+<script src="capacitor/core.js"></script>
+<script src="capacitor/local-notifications.js"></script>
+<script src="capacitor/text-to-speech.js"></script>
+<script src="js/lessons1.js"></script>
+<script src="js/lessons2.js"></script>
+<script src="js/grammar.js"></script>
+<script src="js/lessons3.js"></script>
+<script src="js/dict.js"></script>
+<script src="js/sims.js"></script>
+<script src="js/words-g1.js"></script>
+<script src="js/words-g2.js"></script>
+<script src="js/words-g3.js"></script>
+<script src="js/words-g4.js"></script>
+<script src="js/words-t1.js"></script>
+<script src="js/words-t2.js"></script>
+<script src="js/words-t3.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

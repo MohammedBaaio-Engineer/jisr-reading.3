@@ -1,0 +1,28 @@
+{
+  "name": "jisr-reading",
+  "version": "1.4.0",
+  "private": true,
+  "description": "جسر القراءة: تطبيق لتعلم قراءة الإنجليزية العامة والتقنية للمتحدثين بالعربية",
+  "scripts": {
+    "android:add": "cap add android",
+    "android:patch": "node scripts/patch-android.mjs",
+    "android:assets": "capacitor-assets generate --android",
+    "android:sync": "cap sync android",
+    "android:prepare": "cap add android && node scripts/patch-android.mjs && capacitor-assets generate --android && cap sync android",
+    "android:open": "cap open android",
+    "apk": "cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/local-notifications": "^7.0.0",
+    "@capacitor-community/text-to-speech": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
