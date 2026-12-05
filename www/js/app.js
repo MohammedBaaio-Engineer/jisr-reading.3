@@ -53,7 +53,7 @@
 
   /* ---------------- الحالة والحفظ ---------------- */
   const LS_KEY = "jisr-state-v1";
-  const fresh = () => ({ v: 1, xp: 0, done: {}, sims: {}, cards: {}, streak: { count: 0, last: "" }, today: { d: "", xp: 0, nw: 0 }, unlockAll: false, rate: 0.9, goal: 40, newGoal: 20, autoSpeak: false, units: {}, tests: {}, deleted: {}, drillN: 5, name: "", notif: { on: true, every: 3, start: 9, end: 22 }, ai: {}, updatedAt: 0 });
+  const fresh = () => ({ v: 1, xp: 0, done: {}, sims: {}, cards: {}, streak: { count: 0, last: "" }, today: { d: "", xp: 0, nw: 0 }, unlockAll: false, rate: 0.9, goal: 40, newGoal: 20, autoSpeak: false, units: {}, tests: {}, arts: {}, deleted: {}, drillN: 5, name: "", notif: { on: true, every: 3, start: 9, end: 22 }, ai: {}, updatedAt: 0 });
   let state = fresh();
   try { const raw = localStorage.getItem(LS_KEY); if (raw) state = Object.assign(fresh(), JSON.parse(raw)); } catch (e) { /* التخزين غير متاح */ }
 
@@ -140,6 +140,8 @@
     m.units = Object.assign({}, b.units, a.units);
     m.tests = Object.assign({}, b.tests, a.tests);
     m.hardGrad = Math.max(a.hardGrad || 0, b.hardGrad || 0);
+    m.arts = Object.assign({}, b.arts, a.arts);
+    for (const k in b.arts || {}) if (a.arts && a.arts[k] && b.arts[k].s / Math.max(1, b.arts[k].t) > a.arts[k].s / Math.max(1, a.arts[k].t)) m.arts[k] = b.arts[k];
     for (const k in b.tests || {}) if (!(a.tests && a.tests[k] && a.tests[k].passed) && b.tests[k].passed) m.tests[k] = b.tests[k];
     for (const k in b.units || {}) if (a.units && a.units[k] && b.units[k].score > a.units[k].score) m.units[k] = b.units[k];
     return m;
@@ -988,6 +990,7 @@
       <div class="row" style="gap:10px"><b class="wen" dir="ltr">${esc(w.en)}</b>${sayBtn(w.en)}<span class="war">${esc(w.ar)}</span></div>
       ${w.ex ? `<div class="wex" dir="ltr">${esc(w.ex)}</div>` : ""}<p class="muted" style="font-size:13px">${esc(CHEERS[Math.floor(Math.random() * CHEERS.length)])}</p></section>` : ""; })()}
     ${hardCards().length ? hardLinkCard() : ""}
+    ${(() => { const a = nextArticle(); return a ? `<a class="card hard-link" href="#art-${esc(a.id)}"><div><b>مقال تقني: <span dir="ltr" class="en">${esc(a.title)}</span></b><span class="muted">المستوى ${a.level} · ${esc(a.ar)} · اقرأ وتذكّر كلماته في سياقها</span></div><span class="chip">اقرأ</span></a>` : ""; })()}
     ${pathComplete() ? `<section class="card next-card" style="flex-direction:row;align-items:center"><div style="flex:1"><div class="kicker">مبروك</div><h3>شهادة إتمام المسار جاهزة</h3></div><a class="btn pri" href="#cert">اعرض الشهادة</a></section>` : ""}`;
 
     if (doneCount === 0) {
@@ -1178,6 +1181,7 @@
     const mastered = all.filter((c) => c.box >= 4).length;
     app.innerHTML = `<div class="section-title"><h2>المراجعة</h2><span>${due.length ? due.length + " مستحقة الآن" : "لا شيء مستحق الآن"} · ${mastered} كلمة ثابتة في ذاكرتك</span></div>
       ${hardLinkCard()}
+      <a class="card hard-link" href="#artrev"><div><b>مراجعة بالمقالات</b><span class="muted">كلماتك داخل مقالات حقيقية: اقرأها في سياقها ثم تذكّرها</span></div><span class="chip">${due.length}</span></a>
       <div id="flash"></div>
       <section class="card"><h3 style="font-size:16px;margin-bottom:10px">كلماتك حسب قوة الحفظ</h3>
         <div class="boxes">${["جديدة", "يوم", "يومان", "4 أيام", "8 أيام", "16 يوماً", "شهر"].map((n, i) => `<div class="stat"><b>${boxes[i]}</b><span>${n}</span></div>`).join("")}</div>
@@ -1615,9 +1619,417 @@
     } finally { btn.disabled = false; }
   }
 
+  /* ================= المقالات التقنية ================= */
+  /* مقالات متدرجة في 6 مستويات تغطي كل كلمات التطبيق، و"مراجعة بالمقالات" تضع كلماتك المستحقة داخل نصوص حقيقية */
+  const ART_LEVELS = window.ARTICLE_LEVELS || [];
+  const ARTS = (window.ARTICLES || []).slice().sort((a, b) => a.level - b.level || (a.id < b.id ? -1 : 1));
+  const ART_BY = {}; ARTS.forEach((a) => { ART_BY[a.id] = a; });
+  const ART_UNLOCK_SHARE = 0.6; // نسبة مقالات المستوى التي تفتح المستوى التالي
+  const ART_TARGETS = [0, 5, 6, 7, 8, 8, 8]; // عدد كلمات التذكّر في كل مستوى
+  /* أكثر الكلمات شيوعاً لا تصلح كفراغات إلا إذا كانت في مراجعتك */
+  const ART_COMMON = new Set();
+  (window.WORDBANK_RAW || []).filter((g) => g.title === "أفعال لا يخلو منها نص").forEach((g) => g.text.trim().split("\n").forEach((l) => { const k = l.split("|")[0].trim().toLowerCase(); if (k) ART_COMMON.add(k); }));
+  let MIDX = null, WORD_ARTS = null;
+  const matchIdx = () => { if (!MIDX && window.JisrMatch) MIDX = window.JisrMatch.buildIndex(WORDS); return MIDX; };
+  function prepArt(a) {
+    if (a._paras) return a;
+    const idx = matchIdx();
+    a._paras = String(a.text).trim().split(/\n\s*\n/).map((t) => {
+      const text = t.replace(/\s+/g, " ").trim();
+      return { text, hits: idx ? window.JisrMatch.scan(text, idx) : [] };
+    });
+    const all = []; a._paras.forEach((p) => all.push(...p.hits));
+    a._direct = new Set(all.map((h) => h.key));
+    a._keys = idx ? window.JisrMatch.keysIn(all, idx) : new Set(a._direct);
+    a._n = (String(a.text).match(/[A-Za-z][A-Za-z'’-]*/g) || []).length;
+    a._min = Math.max(1, Math.round(a._n / 100));
+    return a;
+  }
+  function wordArts() {
+    if (WORD_ARTS) return WORD_ARTS;
+    WORD_ARTS = {};
+    ARTS.forEach((a) => { prepArt(a); a._direct.forEach((k) => { (WORD_ARTS[k] = WORD_ARTS[k] || []).push(a.id); }); });
+    return WORD_ARTS;
+  }
+  const artDone = (id) => !!(state.arts && state.arts[id]);
+  const levelArts = (n) => ARTS.filter((a) => a.level === n);
+  const levelNeed = (n) => Math.ceil(levelArts(n - 1).length * ART_UNLOCK_SHARE);
+  function levelUnlocked(n) {
+    if (n <= 1 || state.unlockAll) return true;
+    return levelUnlocked(n - 1) && levelArts(n - 1).filter((a) => artDone(a.id)).length >= levelNeed(n);
+  }
+  function nextArticle() {
+    for (const l of ART_LEVELS) {
+      if (!levelUnlocked(l.n)) break;
+      const a = levelArts(l.n).find((x) => !artDone(x.id));
+      if (a) return a;
+    }
+    return null;
+  }
+  const minsText = (n) => (n <= 1 ? "دقيقة واحدة" : n === 2 ? "دقيقتان" : n <= 10 ? n + " دقائق" : n + " دقيقة");
+  const artsText = (n) => (n === 1 ? "مقال واحد" : n === 2 ? "مقالين" : n <= 10 ? n + " مقالات" : n + " مقالاً");
+  const artStars = (s, t) => { const r = t ? s / t : 0; const n = r >= 0.99 ? 3 : r >= 0.6 ? 2 : 1; return "★".repeat(n) + "☆".repeat(3 - n); };
+  const wordInfo = (k) => { const c = state.cards[k]; const w = WORD_BY[k]; if (!c && !w) return null; return Object.assign({ en: k, ar: "", ex: "" }, w || {}, c || {}); };
+  const myArtWords = (a) => { prepArt(a); let n = 0; a._keys.forEach((k) => { if (state.cards[k]) n++; }); return n; };
+
+  /* الجمل ومواضعها (مع حماية الاختصارات مثل e.g. و a.m.) */
+  function sentencesOf(text) {
+    const safe = text.replace(/\b(?:e\.g|i\.e|etc|vs|Mr|Mrs|Dr|a\.m|p\.m)\./gi, (m) => m.replace(/\./g, "․"));
+    const out = []; const re = /[^.!?]+(?:[.!?]+["'”’)]*|$)/g; let m;
+    while ((m = re.exec(safe))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      if (m[0].trim()) out.push({ start: m.index, end: m.index + m[0].length });
+    }
+    return out;
+  }
+  function sentenceAt(p, h) {
+    const s = sentencesOf(p.text).find((x) => h.start >= x.start && h.end <= x.end) || { start: 0, end: p.text.length };
+    const sent = p.text.slice(s.start, s.end);
+    const rel = h.start - s.start;
+    const lead = sent.length - sent.trimStart().length;
+    const t = sent.trim();
+    return { text: t, start: rel - lead, end: rel - lead + h.text.length };
+  }
+  /* أول ظهور للكلمة في المقال وجملتها */
+  function occurrence(a, key) {
+    prepArt(a);
+    for (const p of a._paras) {
+      const h = p.hits.find((x) => x.key === key);
+      if (h) return Object.assign(sentenceAt(p, h), { form: h.text, key });
+    }
+    return null;
+  }
+  const showForm = (f) => (/^[A-Z0-9]{2,}|[0-9]|[A-Z].*[A-Z]/.test(f) ? f : f.toLowerCase());
+
+  /* ---- بناء الأسئلة ---- */
+  function clozeQ(a, key) {
+    const info = wordInfo(key); if (!info) return null;
+    let o = a ? occurrence(a, key) : null;
+    if (!o) {
+      const ex = info.ex || ""; const b = blankOf({ en: info.en, ex });
+      if (!b) return meanQ(a, key);
+      const i = b.indexOf("_____");
+      const form = ex.substr(i, ex.length - b.length + 5);
+      o = { text: ex, start: i, end: i + form.length, form, key };
+    }
+    const answer = showForm(o.form);
+    const seen = new Set([key]); const pool = [];
+    if (a) a._paras.forEach((p) => p.hits.forEach((h) => {
+      if (seen.has(h.key) || ART_COMMON.has(h.key) || /['’]/.test(h.text) || h.text.toLowerCase() === o.form.toLowerCase()) return;
+      seen.add(h.key); pool.push(showForm(h.text));
+    }));
+    const suf = (w) => (/ing$/i.test(w) ? 3 : /ed$/i.test(w) ? 2 : /s$/i.test(w) ? 1 : 0);
+    const wc = (w) => w.split(/\s+/).length;
+    const fit = (w) => (suf(w) === suf(answer) ? 2 : 0) + (wc(w) === wc(answer) ? 1 : 0);
+    let opts = shuffle(pool).sort((x, y) => fit(y) - fit(x)).slice(0, 3);
+    if (opts.length < 3) opts = opts.concat(shuffle(WORDS.filter((w) => !seen.has(w.en.toLowerCase()) && !opts.includes(w.en))).slice(0, 3 - opts.length).map((w) => w.en));
+    return {
+      kind: "cloze", key, info, form: o.form, sent: o.text,
+      prompt: `<div class="kind-chip">أكمل الفراغ من سياق المقال</div>
+        <div class="q-sent" dir="ltr">${esc(o.text.slice(0, o.start))}<b class="blank">_____</b>${esc(o.text.slice(o.end))}</div>
+        <div class="muted" style="text-align:center">الكلمة التي معناها: <b style="color:var(--ink)">${esc(info.ar)}</b></div>`,
+      opts: shuffle([{ label: answer, right: true }].concat(opts.map((x) => ({ label: x, right: false })))),
+      en: true,
+      why: `<span dir="ltr" class="en">${esc(o.text.slice(0, o.start))}<b>${esc(o.form)}</b>${esc(o.text.slice(o.end))}</span><div style="margin-top:4px"><b dir="ltr" class="en" style="display:inline">${esc(info.en)}</b> = ${esc(info.ar)}</div>`
+    };
+  }
+  function meanQ(a, key) {
+    const info = wordInfo(key); if (!info || !info.ar) return null;
+    const o = a ? occurrence(a, key) : null;
+    const sent = o ? `${esc(o.text.slice(0, o.start))}<b class="hl">${esc(o.form)}</b>${esc(o.text.slice(o.end))}` : (info.ex ? esc(info.ex) : `<b class="hl">${esc(info.en)}</b>`);
+    const others = distractorPool({ en: info.en, ar: info.ar }, "ar").map((w) => w.ar).filter((x) => x !== info.ar).slice(0, 3);
+    return {
+      kind: "mean", key, info, form: o ? o.form : info.en, sent: o ? o.text : info.ex,
+      prompt: `<div class="kind-chip">ما معنى الكلمة المميزة في هذه الجملة؟</div><div class="q-sent" dir="ltr">${sent}</div>`,
+      opts: shuffle([{ label: info.ar, right: true }].concat(others.map((x) => ({ label: x, right: false })))),
+      why: `<b dir="ltr" class="en" style="display:inline">${esc(o ? o.form : info.en)}</b> = ${esc(info.ar)}`
+    };
+  }
+  function gistQ(a) {
+    if (!a || !Array.isArray(a.gist) || a.gist.length < 2) return null;
+    return {
+      kind: "gist",
+      prompt: `<div class="kind-chip">الفكرة الرئيسية</div><div class="q-text">ما الفكرة الرئيسية لمقال <span dir="ltr" class="en">"${esc(a.title)}"</span>؟</div>`,
+      opts: shuffle(a.gist.map((g, i) => ({ label: g, right: i === 0 }))),
+      why: esc(a.gist[0])
+    };
+  }
+
+  /* تسجيل نتيجة كلمة في نظام المراجعة: الخطأ يضيفها للمراجعة، والصواب يرفع البطاقة المستحقة */
+  function artGrade(key, ok, sent) {
+    const info = wordInfo(key);
+    let card = state.cards[key];
+    if (card) {
+      if (ok) { if (card.due <= Date.now()) { card.box = Math.min(6, card.box + 1); card.due = Date.now() + INTERVALS[card.box] * DAY; } }
+      else { card.box = Math.max(0, card.box - 2); card.due = Date.now() + 10 * 60000; markLapse(card.en); }
+      card.rt = Date.now(); save();
+    } else if (!ok && info && info.ar) {
+      addCard(info.en, info.ar, sent || info.ex, true);
+      card = state.cards[key];
+    }
+    addXP(ok ? 2 : 1);
+    return card || info;
+  }
+
+  /* مشغّل أسئلة المقال: يعيد نتيجة كل كلمة (المحاولة الأولى) */
+  function runArtQuiz(root, qs, label, finish) {
+    qs = qs.filter(Boolean);
+    let i = 0, score = 0; const res = {};
+    const draw = () => {
+      if (i >= qs.length) return finish(score, qs.length, res);
+      const q = qs[i];
+      root.innerHTML = `<div class="quiz art-q"><div class="q-count">${esc(label)} · ${i + 1} / ${qs.length}</div>
+        <div class="bar" style="margin-top:0"><i style="width:${Math.round((i / qs.length) * 100)}%"></i></div>
+        ${q.prompt}
+        <div class="opts">${q.opts.map((o, j) => `<button class="opt" type="button" data-j="${j}" ${q.en ? 'dir="ltr" style="text-align:left;font-family:var(--font-en);font-size:17px"' : ""}><span class="k">${j + 1}</span><span>${esc(o.label)}</span></button>`).join("")}</div>
+        <div id="why"></div></div>`;
+      root.querySelectorAll(".opt").forEach((b) => b.addEventListener("click", () => {
+        const o = q.opts[Number(b.dataset.j)]; const ok = !!o.right;
+        if (ok) score++;
+        root.querySelectorAll(".opt").forEach((x) => { x.disabled = true; const oo = q.opts[Number(x.dataset.j)]; if (oo.right) x.classList.add("right"); else if (x === b) x.classList.add("wrong"); });
+        let card = null;
+        if (q.key) { if (!(q.key in res)) res[q.key] = ok; card = artGrade(q.key, ok, q.sent); }
+        const w = root.querySelector("#why");
+        w.innerHTML = `<div class="why ${ok ? "ok" : "no"}"><b>${ok ? "إجابة صحيحة" : q.key ? "ليست هذه · أُضيفت الكلمة لمراجعتك" : "ليست هذه"}</b>${q.why || ""}</div>
+          <div class="row" style="margin-top:10px"><button class="btn pri" type="button" id="q-next">${i + 1 < qs.length ? "التالي" : "اعرض النتيجة"}</button>${q.sent ? sayBtn(q.sent, "استمع للجملة") : ""}</div>`;
+        const nb = root.querySelector("#q-next");
+        try { nb.focus({ preventScroll: true }); w.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) { nb.focus(); }
+        nb.addEventListener("click", () => {
+          const go = () => { i++; draw(); };
+          if (!ok && q.key && card && drillN()) runReinforce(root, Object.assign({}, card), go); else go();
+        });
+        if (q.info) speakSoft(q.info.en);
+      }));
+    };
+    draw();
+  }
+
+  /* نص المقال مع تمييز الكلمات: mine = في مراجعتك، hard = صعبة، tw = مستهدفة في هذه الجلسة */
+  function artBodyHtml(a, targets) {
+    prepArt(a);
+    return a._paras.map((p) => {
+      let out = "", last = 0;
+      p.hits.forEach((h) => {
+        out += esc(p.text.slice(last, h.start));
+        const c = state.cards[h.key];
+        const cls = "aw" + (c ? " mine" : "") + (c && c.hard ? " hard" : "") + (targets && targets.has(h.key) ? " tw" : "");
+        out += `<mark class="${cls}">${esc(h.text)}</mark>`;
+        last = h.end;
+      });
+      out += esc(p.text.slice(last));
+      return `<div class="art-para"><p class="en-p" dir="ltr">${out}</p>${sayBtn(p.text, "استمع للفقرة")}</div>`;
+    }).join("");
+  }
+  function bindArtTools(scope) {
+    const body = $(".art-body", scope); if (!body) return;
+    makeReadable(body);
+    const t1 = $("#art-hl-mine", scope), t2 = $("#art-hl-all", scope);
+    if (t1) t1.addEventListener("click", () => { body.classList.toggle("hl-mine"); t1.classList.toggle("pri", body.classList.contains("hl-mine")); });
+    if (t2) t2.addEventListener("click", () => { body.classList.toggle("hl-all"); t2.classList.toggle("pri", body.classList.contains("hl-all")); });
+  }
+
+  /* ---- قائمة المقالات ---- */
+  function artRevCard() {
+    const due = dueCards().length, hard = hardCards().length, all = learnedCount();
+    return `<section class="card art-rev-card"><div style="flex:1;min-width:0"><div class="kicker">مراجعة بالمقالات</div><h3>راجع كلماتك داخل مقالات حقيقية</h3>
+      <p class="muted" style="font-size:13.5px">${all ? `يختار التطبيق المقالات التي تجمع أكبر عدد من كلماتك ${due ? `(${due} مستحقة الآن${hard ? "، و" + hard + " صعبة" : ""})` : ""}، فتقرؤها في سياقها ثم تتذكرها.` : "أضف كلمات للمراجعة أولاً، ثم تعود إليك هنا داخل نصوص حقيقية."}</p></div>
+      <a class="btn ${due ? "pri" : ""}" href="#artrev">ابدأ</a></section>`;
+  }
+  function viewArticles() {
+    const doneN = ARTS.filter((a) => artDone(a.id)).length;
+    const nx = nextArticle();
+    let html = `<div class="section-title"><h2>المقالات التقنية</h2><span>${ARTS.length} مقالاً في ${ART_LEVELS.length} مستويات · أنهيت ${doneN}</span></div>
+      <p class="muted" style="font-size:14px;margin:-4px 0 12px">كل مقال: اقرأ، ثم تذكّر كلماته في سياقها، ثم اختبر فهمك. المقالات مبنية على كل كلمات التطبيق، من الأسهل إلى الاحترافي.</p>
+      ${artRevCard()}
+      ${nx ? `<section class="card next-card"><div><div class="kicker">مقالك التالي · المستوى ${nx.level}: ${esc((ART_LEVELS[nx.level - 1] || {}).title || "")}</div><h3 dir="ltr" class="en" style="text-align:start">${esc(nx.title)}</h3><p class="muted" style="font-size:14px">${esc(nx.ar)} · ${minsText(prepArt(nx)._min)} تقريباً</p></div><a class="btn pri" href="#art-${esc(nx.id)}">اقرأ</a></section>` : ""}`;
+    ART_LEVELS.forEach((l) => {
+      const list = levelArts(l.n); if (!list.length) return;
+      const un = levelUnlocked(l.n);
+      const dn = list.filter((a) => artDone(a.id)).length;
+      const open = un && (dn < list.length || (nx && nx.level === l.n));
+      html += `<details class="card stage ${dn === list.length ? "done" : ""}" ${open ? "open" : ""}>
+        <summary class="stage-head"><div class="stage-num">${l.n}</div><div><h3>المستوى ${l.n}: ${esc(l.title)}</h3><p>${esc(l.sub)}${un ? "" : ` · يُفتح بعد إنهاء ${levelNeed(l.n)} مقالات من المستوى ${l.n - 1}`}</p></div><div class="stage-prog">${un ? "" : ICON.lock}${dn}/${list.length}</div></summary>
+        <ul class="lessons">${list.map((a) => {
+          const d = state.arts && state.arts[a.id]; const mine = myArtWords(a);
+          return `<li><button class="lrow ${d ? "complete" : un ? "avail" : ""} ${nx === a ? "current" : ""}" type="button" data-go="art-${esc(a.id)}" ${un ? "" : "disabled"}>
+            <span class="ldot">${d ? "✓" : esc(a.id.split("-")[1].replace(/^0/, ""))}</span>
+            <span class="ltitle"><b dir="ltr" class="en" style="text-align:start">${esc(a.title)}</b><small>${esc(a.ar)} · ${esc(a.topic)} · ${a._n} كلمة${mine ? ` · <span style="color:var(--accent)">${mine} من كلماتك</span>` : ""}</small></span>
+            ${d ? `<span class="stars">${artStars(d.s, d.t)}</span>` : un ? "" : ICON.lock}</button></li>`;
+        }).join("")}</ul></details>`;
+    });
+    app.innerHTML = html;
+  }
+
+  /* ---- صفحة المقال: اقرأ ← تذكّر ← افهم ---- */
+  function viewArticle(id) {
+    const a = ART_BY[id];
+    if (!a) { location.hash = "articles"; return; }
+    if (!levelUnlocked(a.level)) { toast("أنهِ " + levelNeed(a.level) + " مقالات من المستوى السابق أولاً"); location.hash = "articles"; return; }
+    prepArt(a);
+    const lv = ART_LEVELS[a.level - 1] || { title: "" };
+    const mine = myArtWords(a);
+    app.innerHTML = `<div class="crumbs"><a href="#articles">المقالات</a><span>›</span><span>المستوى ${a.level}: ${esc(lv.title)}</span></div>
+      <section class="card lesson-head"><span class="chip">${esc(a.topic)} · ${a._n} كلمة · ${minsText(a._min)}${mine ? " · " + mine + " من كلماتك" : ""}</span>
+        <h1 dir="ltr" class="en" style="text-align:start">${esc(a.title)}</h1><p class="muted">${esc(a.ar)}</p>
+        <div class="art-phases" id="art-ph"><span class="on">1 · اقرأ</span><span>2 · تذكّر</span><span>3 · افهم</span></div></section>
+      <section class="card" id="art-read">
+        <div class="art-tools"><button class="btn sm pri" type="button" id="art-hl-mine">ميّز كلماتي</button><button class="btn sm" type="button" id="art-hl-all">ميّز كل كلمات التطبيق</button>${sayBtn(a._paras.map((p) => p.text).join(" "), "استمع للمقال كاملاً")}</div>
+        <p class="muted" style="font-size:13px;margin:8px 0 4px">اضغط أي كلمة لمعناها. لا تتوقف عند كل كلمة؛ اقرأ لتفهم الفكرة أولاً.</p>
+        <div class="art-body hl-mine">${artBodyHtml(a)}</div>
+        <div class="row" style="margin-top:14px"><button class="btn pri" type="button" id="art-go">انتهيت من القراءة: تذكّر الكلمات</button></div>
+      </section>
+      <section class="card" id="art-quiz-sec" hidden><div id="quiz"></div></section>`;
+    bindArtTools(app);
+    $("#art-go").addEventListener("click", () => startArticleQuiz(a));
+  }
+  function setPhase(n) { const ph = $("#art-ph"); if (ph) ph.querySelectorAll("span").forEach((s, i) => s.classList.toggle("on", i === n)); }
+  function articleTargets(a, n) {
+    prepArt(a);
+    const now = Date.now();
+    const order = []; a._paras.forEach((p, pi) => p.hits.forEach((h) => { if (!order.some((o) => o.k === h.key)) order.push({ k: h.key, pos: pi * 1e5 + h.start }); }));
+    const rank = (k) => { const c = state.cards[k]; if (c && c.due <= now) return 0; if (c && c.hard) return 1; if (c && c.box < 4) return 2; if (ART_COMMON.has(k) || k.length < 4) return 9; if (!c) return 3; return 4; };
+    const chosen = shuffle(order.slice()).filter((o) => rank(o.k) < 9 && wordInfo(o.k)).sort((x, y) => rank(x.k) - rank(y.k)).slice(0, n);
+    return chosen.sort((x, y) => x.pos - y.pos).map((o) => o.k);
+  }
+  function startArticleQuiz(a) {
+    const sec = $("#art-quiz-sec"); sec.hidden = false;
+    $("#art-read").hidden = true; window.scrollTo(0, 0);
+    setPhase(1);
+    const targets = articleTargets(a, ART_TARGETS[a.level] || 6);
+    const rest = shuffle(articleTargets(a, 30).filter((k) => !targets.includes(k))).slice(0, 2);
+    const root = $("#quiz");
+    let got = 0, tot = 0;
+    runArtQuiz(root, targets.map((k) => clozeQ(a, k)), "تذكّر", (s1, t1) => {
+      got += s1; tot += t1; setPhase(2);
+      const qs = [gistQ(a)].concat((rest.length ? rest : targets.slice(0, 2)).map((k) => meanQ(a, k)));
+      runArtQuiz(root, qs, "افهم", (s2, t2) => {
+        got += s2; tot += t2;
+        state.arts = state.arts || {};
+        const prev = state.arts[a.id];
+        const first = !prev;
+        if (!prev || got / Math.max(1, tot) >= prev.s / Math.max(1, prev.t)) state.arts[a.id] = { s: got, t: tot, at: Date.now() };
+        save();
+        addXP(first ? 10 : 4, "مقال");
+        const nx = nextArticle();
+        const unlockedNow = first && ART_LEVELS.some((l) => l.n === a.level + 1) && levelUnlocked(a.level + 1) && levelArts(a.level).filter((x) => artDone(x.id)).length === levelNeed(a.level + 1);
+        root.innerHTML = `<div class="result"><div class="big">${got}/${tot}</div><div class="stars" style="font-size:20px">${artStars(got, tot)}</div>
+          ${unlockedNow ? `<p><b>فُتح المستوى ${a.level + 1}: ${esc((ART_LEVELS[a.level] || {}).title || "")}</b></p>` : ""}
+          <p class="muted">${got === tot ? "ممتاز! فهمت المقال وتذكرت كلماته." : "الكلمات التي أخطأت فيها أُضيفت لمراجعتك، وستعود إليك في الوقت المناسب."}</p>
+          <div class="row" style="justify-content:center"><button class="btn" type="button" id="art-again">اقرأ المقال مرة أخرى</button>${nx && nx.id !== a.id ? `<a class="btn pri" href="#art-${esc(nx.id)}">المقال التالي</a>` : `<a class="btn pri" href="#articles">إلى المقالات</a>`}</div></div>`;
+        $("#art-again").addEventListener("click", () => viewArticle(a.id));
+      });
+    });
+  }
+
+  /* ---- مراجعة بالمقالات ---- */
+  let artSession = null;
+  let artPickSize = 30, artPickSrc = "due";
+  function pickReviewWords(src, n) {
+    const now = Date.now();
+    let list = Object.values(state.cards);
+    if (src === "hard") list = list.filter((c) => c.hard);
+    else if (src === "due") list = list.filter((c) => c.due <= now);
+    list.sort((a, b) => (a.box - b.box) || ((b.lapses || 0) - (a.lapses || 0)) || (a.due - b.due));
+    return list.slice(0, n).map((c) => c.en.toLowerCase());
+  }
+  /* يختار أقل عدد من المقالات يغطي أكبر عدد من الكلمات (حتى 10 كلمات لكل مقال) */
+  function planArticles(keys) {
+    wordArts();
+    const left = new Set(keys); const plan = [];
+    while (left.size && plan.length < 8) {
+      let best = null, bestHit = [];
+      ARTS.forEach((a) => {
+        if (plan.some((p) => p.a === a)) return;
+        const hit = [...left].filter((k) => a._direct.has(k));
+        if (hit.length > bestHit.length || (best && hit.length === bestHit.length && hit.length && (a.level < best.level || (a.level === best.level && artDone(best.id) && !artDone(a.id))))) { best = a; bestHit = hit; }
+      });
+      if (!best || !bestHit.length) break;
+      // بعد ثلاثة مقالات: كلمة وحيدة لا تستحق مقالاً كاملاً، فتذهب إلى قسم الجمل
+      if (plan.length >= 3 && bestHit.length < 2) break;
+      const take = bestHit.slice(0, 10);
+      take.forEach((k) => left.delete(k));
+      plan.push({ a: best, keys: take });
+    }
+    return { plan, rest: [...left] };
+  }
+  function viewArtRev() {
+    if (artSession && artSession.step < artSession.plan.length + (artSession.rest.length ? 1 : 0)) return drawArtRev();
+    const due = dueCards().length, hard = hardCards().length, all = learnedCount();
+    if (!all) {
+      app.innerHTML = `<div class="crumbs"><a href="#articles">المقالات</a><span>›</span><span>مراجعة بالمقالات</span></div><section class="card"><h2 style="font-size:19px">لا توجد كلمات في مراجعتك بعد</h2><p class="muted" style="margin-top:6px">ابدأ بوحدات الكلمات في المسار، أو اقرأ مقالاً واضغط أي كلمة ثم "أضف للمراجعة". بعدها ستعود كلماتك إليك هنا داخل مقالات.</p><div class="row" style="margin-top:12px"><a class="btn pri" href="#articles">إلى المقالات</a></div></section>`;
+      return;
+    }
+    if (artPickSrc === "due" && !due) artPickSrc = hard ? "hard" : "all";
+    if (artPickSrc === "hard" && !hard) artPickSrc = "all";
+    const srcBtn = (v, t, n) => `<button class="btn sm ${artPickSrc === v ? "pri" : ""}" type="button" data-src="${v}" ${n ? "" : "disabled"}>${t} (${n})</button>`;
+    const sizeBtn = (v) => `<button class="btn sm ${artPickSize === v ? "pri" : ""}" type="button" data-size="${v}">${v} كلمة</button>`;
+    const keys = pickReviewWords(artPickSrc, artPickSize);
+    const pl = planArticles(keys);
+    app.innerHTML = `<div class="crumbs"><a href="#articles">المقالات</a><span>›</span><span>مراجعة بالمقالات</span></div>
+      <section class="card lesson-head"><span class="chip gold">خطة مراجعة</span><h1>راجع كلماتك داخل مقالات</h1>
+        <p class="muted" style="margin-top:6px">يختار التطبيق أقل عدد من المقالات يجمع أكبر عدد من كلماتك. تقرأ كل مقال وكلماتك مميزة فيه، ثم تتذكر كل كلمة في جملتها. النتيجة تحدّث مواعيد المراجعة.</p>
+        <div style="margin-top:12px"><div class="muted" style="font-size:13px;margin-bottom:6px">أي الكلمات؟</div><div class="row" style="gap:6px">${srcBtn("due", "المستحقة الآن", due)}${srcBtn("hard", "كلماتي الصعبة", hard)}${srcBtn("all", "كل كلماتي، الأضعف أولاً", all)}</div></div>
+        <div style="margin-top:10px"><div class="muted" style="font-size:13px;margin-bottom:6px">كم كلمة؟</div><div class="row" style="gap:6px">${[20, 30, 50].map(sizeBtn).join("")}</div></div>
+      </section>
+      <section class="card"><h3 style="font-size:16px;margin-bottom:8px">الخطة: ${keys.length} كلمة في ${artsText(pl.plan.length)}${pl.rest.length ? " + جمل لـ " + pl.rest.length + " كلمة" : ""}</h3>
+        <ol class="art-plan">${pl.plan.map((p) => `<li><b dir="ltr" class="en">${esc(p.a.title)}</b> <span class="muted">· المستوى ${p.a.level} · ${p.keys.length} من كلماتك</span><div class="art-plan-w" dir="ltr">${p.keys.map((k) => esc((wordInfo(k) || { en: k }).en)).join(" · ")}</div></li>`).join("")}
+        ${pl.rest.length ? `<li><b>جمل من كلماتك</b> <span class="muted">· جمل قصيرة لبقية كلماتك بدل مقال كامل لكل كلمة</span><div class="art-plan-w" dir="ltr">${pl.rest.map((k) => esc((wordInfo(k) || { en: k }).en)).join(" · ")}</div></li>` : ""}</ol>
+        <div class="row" style="margin-top:12px"><button class="btn pri" type="button" id="ar-start" ${keys.length ? "" : "disabled"}>ابدأ المراجعة</button></div></section>`;
+    app.querySelectorAll("[data-src]").forEach((b) => b.addEventListener("click", () => { artPickSrc = b.dataset.src; viewArtRev(); }));
+    app.querySelectorAll("[data-size]").forEach((b) => b.addEventListener("click", () => { artPickSize = Number(b.dataset.size); viewArtRev(); }));
+    $("#ar-start").addEventListener("click", () => { artSession = { plan: pl.plan, rest: pl.rest, step: 0, phase: "read", res: {}, total: keys.length }; drawArtRev(); window.scrollTo(0, 0); });
+  }
+  function restArticle(keys) {
+    const sents = keys.map((k) => { const i = wordInfo(k); return i && i.ex ? i.ex : null; }).filter(Boolean);
+    const paras = []; for (let i = 0; i < sents.length; i += 4) paras.push(sents.slice(i, i + 4).join(" "));
+    return { id: "_rest", level: 0, title: "Your Words in Sentences", ar: "كلماتك في جمل", topic: "مراجعة", text: paras.join("\n\n") || "-" };
+  }
+  function drawArtRev() {
+    const s = artSession; if (!s) return viewArtRev();
+    const steps = s.plan.length + (s.rest.length ? 1 : 0);
+    if (s.step >= steps) return finishArtRev();
+    const isRest = s.step >= s.plan.length;
+    const a = isRest ? restArticle(s.rest) : s.plan[s.step].a;
+    const keys = isRest ? s.rest : s.plan[s.step].keys;
+    const head = `<div class="crumbs"><a href="#articles">المقالات</a><span>›</span><span>مراجعة بالمقالات</span></div>
+      <section class="card lesson-head"><span class="chip gold">${isRest ? "الجزء الأخير" : "المقال " + (s.step + 1) + " من " + s.plan.length} · ${keys.length} من كلماتك</span>
+        <h1 dir="ltr" class="en" style="text-align:start">${esc(a.title)}</h1><p class="muted">${esc(a.ar)}</p>
+        <div class="steps">${Array.from({ length: steps }, (_, i) => `<i class="${i <= s.step ? "on" : ""}"></i>`).join("")}</div></section>`;
+    if (s.phase === "read") {
+      app.innerHTML = head + `<section class="card">
+        <p class="muted" style="font-size:13.5px;margin-bottom:8px">كلماتك مميزة باللون الذهبي. اقرأ النص وانتبه لمعنى كل كلمة في سياقها، واضغط أي كلمة لا تتذكرها.</p>
+        <div class="art-body">${artBodyHtml(a, new Set(keys))}</div>
+        <div class="row" style="margin-top:14px"><button class="btn pri" type="button" id="ar-quiz">تذكّر كلماتك في هذا ${isRest ? "الجزء" : "المقال"}</button><button class="btn ghost" type="button" id="ar-stop">إنهاء الجلسة</button></div></section>`;
+      bindArtTools(app);
+      $("#ar-quiz").addEventListener("click", () => { s.phase = "quiz"; drawArtRev(); window.scrollTo(0, 0); });
+      $("#ar-stop").addEventListener("click", finishArtRev);
+      return;
+    }
+    app.innerHTML = head + `<section class="card"><div id="quiz"></div></section>`;
+    const qs = keys.map((k) => (isRest ? (clozeQ(null, k) || meanQ(null, k)) : clozeQ(a, k)));
+    runArtQuiz($("#quiz"), qs, isRest ? "جمل من كلماتك" : "تذكّر", (sc, tot, res) => {
+      Object.keys(res).forEach((k) => { if (!(k in s.res)) s.res[k] = res[k]; });
+      s.step++; s.phase = "read";
+      if (!isRest) { state.arts = state.arts || {}; if (!state.arts[a.id]) { state.arts[a.id] = { s: sc, t: tot, at: Date.now() }; save(); } }
+      drawArtRev(); window.scrollTo(0, 0);
+    });
+  }
+  function finishArtRev() {
+    const s = artSession; artSession = null;
+    if (!s) return viewArtRev();
+    const keys = Object.keys(s.res); const ok = keys.filter((k) => s.res[k]).length;
+    if (keys.length) addXP(5 + ok, "مراجعة بالمقالات");
+    app.innerHTML = `<div class="crumbs"><a href="#articles">المقالات</a><span>›</span><span>مراجعة بالمقالات</span></div>
+      <section class="card"><div class="result"><div class="big">${ok}/${keys.length}</div><div class="muted">كلمة تذكرتها من أول محاولة</div>
+        <p class="muted">${keys.length && ok === keys.length ? "ممتاز! كلماتك ثابتة في سياقها." : "الكلمات التي أخطأت فيها ستعود إليك بعد قليل. قراءتها في نص آخر لاحقاً تثبتها أكثر."}</p></div>
+        ${keys.length ? `<div class="art-sum">${keys.map((k) => { const i = wordInfo(k) || { en: k, ar: "" }; return `<div class="${s.res[k] ? "ok" : "no"}"><span>${s.res[k] ? "✓" : "✗"}</span><b dir="ltr" class="en">${esc(i.en)}</b><span class="muted">${esc(i.ar)}</span></div>`; }).join("")}</div>` : ""}
+        <div class="row" style="justify-content:center;margin-top:12px"><button class="btn" type="button" id="ar-new">جلسة جديدة</button><a class="btn pri" href="#review">إلى المراجعة</a></div></section>`;
+    $("#ar-new").addEventListener("click", viewArtRev);
+  }
+
   function softRefresh() {
     const h = (location.hash || "#path").slice(1);
-    if (["path", "review", "sims", "analyzer", "words", "cert", "hard", ""].includes(h)) route(); else renderHeader();
+    if (["path", "review", "sims", "analyzer", "words", "cert", "hard", "articles", ""].includes(h)) route(); else renderHeader();
   }
   /* ---------------- التوجيه ---------------- */
   function route() {
@@ -1631,6 +2043,9 @@
     else if (h.startsWith("unit-")) { v = "words"; viewUnit(h.slice(5)); }
     else if (h === "cert") { viewCert(); }
     else if (h === "hard") { v = "review"; viewHard(); }
+    else if (h === "articles") { v = "articles"; viewArticles(); }
+    else if (h === "artrev") { v = "articles"; viewArtRev(); }
+    else if (h.startsWith("art-")) { v = "articles"; viewArticle(h.slice(4)); }
     else if (h.startsWith("test-")) { viewTest(h); }
     else if (h.startsWith("lesson-")) { viewLesson(h.slice(7)); }
     else if (h.startsWith("sim-")) { v = "sims"; viewSim(h.slice(4)); }
