@@ -1,5 +1,5 @@
 // يضبط مشروع أندرويد المُولَّد: أذونات الإشعارات وأيقونة الإشعار الصغيرة
-import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
@@ -65,9 +65,25 @@ for (const [pkg, out, guesses] of libs) {
 {
   const nat = join(root, "native/android");
   const res = join(root, "android/app/src/main/res");
-  const javaDir = join(root, "android/app/src/main/java/app/jisr/reading");
-  if (existsSync(join(nat, "WordWidget.java")) && existsSync(javaDir)) {
-    copyFileSync(join(nat, "WordWidget.java"), join(javaDir, "WordWidget.java"));
+  // مكان MainActivity يختلف حسب إصدار Capacitor، فنبحث عنه ونضع الودجت بجانبه بنفس الحزمة
+  const findMain = (dir) => {
+    if (!existsSync(dir)) return null;
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const f = join(dir, e.name);
+      if (e.isDirectory()) { const r = findMain(f); if (r) return r; }
+      else if (/^MainActivity\.(java|kt)$/.test(e.name)) return f;
+    }
+    return null;
+  };
+  const mainFile = findMain(join(root, "android/app/src/main/java"));
+  if (existsSync(join(nat, "WordWidget.java")) && mainFile) {
+    const pkg = (readFileSync(mainFile, "utf8").match(/^\s*package\s+([\w.]+)/m) || [])[1] || "app.jisr.reading";
+    const gradle = existsSync(join(root, "android/app/build.gradle")) ? readFileSync(join(root, "android/app/build.gradle"), "utf8") : "";
+    const ns = (gradle.match(/namespace\s*=?\s*["']([\w.]+)["']/) || [])[1] || pkg;
+    let src = readFileSync(join(nat, "WordWidget.java"), "utf8").replace(/^package\s+[\w.]+;/m, "package " + pkg + ";");
+    if (ns !== pkg) src = src.replace("import android.app.PendingIntent;", "import " + ns + ".R;\nimport android.app.PendingIntent;");
+    writeFileSync(join(dirname(mainFile), "WordWidget.java"), src);
+    console.log("الودجت في الحزمة:", pkg);
     for (const [file, dir] of [["word_widget.xml", "layout"], ["word_widget_info.xml", "xml"], ["widget_bg.xml", "drawable"], ["widget_btn.xml", "drawable"]]) {
       mkdirSync(join(res, dir), { recursive: true });
       copyFileSync(join(nat, file), join(res, dir, file));
@@ -81,8 +97,8 @@ for (const [pkg, out, guesses] of libs) {
       }
     }
     let mf = readFileSync(manifestPath, "utf8");
-    if (!mf.includes(".WordWidget")) {
-      mf = mf.replace("</application>", `    <receiver android:name=".WordWidget" android:exported="true" android:label="كلمة من جسر القراءة">
+    if (!mf.includes("WordWidget")) {
+      mf = mf.replace("</application>", `    <receiver android:name="${pkg}.WordWidget" android:exported="true" android:label="كلمة من جسر القراءة">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -93,7 +109,7 @@ for (const [pkg, out, guesses] of libs) {
     }
     console.log("أُضيف ودجت الشاشة الرئيسية");
   } else {
-    console.warn("لم يُضف الودجت: مجلد native/android أو مجلد الكود غير موجود");
+    console.warn("لم يُضف الودجت: لم يُعثر على native/android/WordWidget.java أو MainActivity");
   }
 }
 
