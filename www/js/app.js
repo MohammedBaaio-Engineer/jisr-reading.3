@@ -82,6 +82,7 @@
   function save() {
     state.updatedAt = Date.now();
     try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* تجاهل */ }
+    scheduleWidget();
     if (cloud.ready) {
       clearTimeout(cloud.timer);
       cloud.timer = setTimeout(pushCloud, 1500);
@@ -2031,6 +2032,33 @@
     const h = (location.hash || "#path").slice(1);
     if (["path", "review", "sims", "analyzer", "words", "cert", "hard", "articles", ""].includes(h)) route(); else renderHeader();
   }
+  /* ---------------- ودجت الشاشة الرئيسية (أندرويد) ---------------- */
+  /* يكتب حتى 40 كلمة في تخزين أندرويد، والودجت (native/android/WordWidget.java) يعرضها بالتناوب:
+     المستحقة أولاً، ثم الصعبة، ثم الأضعف حفظاً، وإن لم توجد كلمات فكلمات الوحدة التالية في المسار */
+  let widgetTimer = null, widgetLast = "";
+  function scheduleWidget() { clearTimeout(widgetTimer); widgetTimer = setTimeout(writeWidget, 2500); }
+  async function writeWidget() {
+    const P = capPlugin("Preferences");
+    if (!P || typeof P.set !== "function") return;
+    try {
+      const now = Date.now();
+      const rank = (c) => (c.due <= now ? 0 : c.hard ? 1 : 2);
+      let list = Object.values(state.cards).sort((a, b) => rank(a) - rank(b) || a.box - b.box || a.due - b.due).slice(0, 40);
+      if (list.length < 10) {
+        const u = nextUnit() || UNITS[0];
+        if (u) list = list.concat(u.words.filter((w) => !state.cards[w.en.toLowerCase()]).slice(0, 20 - list.length));
+      }
+      const w = list.map((c) => {
+        const b = WORD_BY[String(c.en).toLowerCase()] || {};
+        return [c.en, c.ar || b.ar || "", String(c.ex || b.ex || "").slice(0, 160)];
+      }).filter((x) => x[1]);
+      const js = JSON.stringify({ due: dueCards().length, w });
+      if (js === widgetLast) return;
+      await P.set({ key: "jisr_widget_words", value: js });
+      widgetLast = js;
+    } catch (e) { /* الودجت اختياري */ }
+  }
+
   /* ---------------- التوجيه ---------------- */
   function route() {
     closeSheet();
@@ -2112,6 +2140,7 @@
   initCloud();
   initSample();
   scheduleNotifs();
+  scheduleWidget();
 
   /* للاختبار فقط */
   window.__jisr = { lookup, levelInfo, merge, WORDS, UNITS, exportCode, importCode };

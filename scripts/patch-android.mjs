@@ -44,7 +44,8 @@ const require = createRequire(join(root, "package.json"));
 const libs = [
   ["@capacitor/core", "core.js", ["dist/capacitor.js"]],
   ["@capacitor/local-notifications", "local-notifications.js", ["dist/plugin.js"]],
-  ["@capacitor-community/text-to-speech", "text-to-speech.js", ["dist/plugin.js"]]
+  ["@capacitor-community/text-to-speech", "text-to-speech.js", ["dist/plugin.js"]],
+  ["@capacitor/preferences", "preferences.js", ["dist/plugin.js"]]
 ];
 const outDir = join(root, "www/capacitor");
 mkdirSync(outDir, { recursive: true });
@@ -58,6 +59,42 @@ for (const [pkg, out, guesses] of libs) {
   if (!found) { console.warn("لم يُعثر على ملف المتصفح للحزمة:", pkg); continue; }
   copyFileSync(found, join(outDir, out));
   console.log("نُسخت مكتبة:", pkg, "←", "www/capacitor/" + out);
+}
+
+// ===== ودجت الشاشة الرئيسية: كلمة من كلماتك ومعناها ومثالها =====
+{
+  const nat = join(root, "native/android");
+  const res = join(root, "android/app/src/main/res");
+  const javaDir = join(root, "android/app/src/main/java/app/jisr/reading");
+  if (existsSync(join(nat, "WordWidget.java")) && existsSync(javaDir)) {
+    copyFileSync(join(nat, "WordWidget.java"), join(javaDir, "WordWidget.java"));
+    for (const [file, dir] of [["word_widget.xml", "layout"], ["word_widget_info.xml", "xml"], ["widget_bg.xml", "drawable"], ["widget_btn.xml", "drawable"]]) {
+      mkdirSync(join(res, dir), { recursive: true });
+      copyFileSync(join(nat, file), join(res, dir, file));
+    }
+    const stringsPath = join(res, "values/strings.xml");
+    if (existsSync(stringsPath)) {
+      let st = readFileSync(stringsPath, "utf8");
+      if (!st.includes("word_widget_desc")) {
+        st = st.replace("</resources>", `    <string name="word_widget_desc">كلمة من كلماتك ومعناها ومثالها، تتغير كل 30 دقيقة</string>\n</resources>`);
+        writeFileSync(stringsPath, st);
+      }
+    }
+    let mf = readFileSync(manifestPath, "utf8");
+    if (!mf.includes(".WordWidget")) {
+      mf = mf.replace("</application>", `    <receiver android:name=".WordWidget" android:exported="true" android:label="كلمة من جسر القراءة">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/word_widget_info" />
+        </receiver>
+    </application>`);
+      writeFileSync(manifestPath, mf);
+    }
+    console.log("أُضيف ودجت الشاشة الرئيسية");
+  } else {
+    console.warn("لم يُضف الودجت: مجلد native/android أو مجلد الكود غير موجود");
+  }
 }
 
 // ===== توقيع ثابت: نفس المفتاح في كل بناء حتى يُثبَّت كل إصدار جديد كتحديث فوق القديم =====
