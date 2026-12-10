@@ -131,7 +131,7 @@ Public Sub ExportActivePDF()
     f = OutFolder("Reports")
     If Len(f) = 0 Then Exit Sub
     f = f & Application.PathSeparator & ActiveSheet.CodeName & "_" & Format(Now, "yyyymmdd_hhnn") & ".pdf"
-    ActiveSheet.ExportAsFixedFormat Type:=0, Filename:=f, Quality:=0, OpenAfterPublish:=True
+    ExportSheetPdf ActiveSheet, f
 End Sub
 
 Public Sub ExportDashPDF()
@@ -139,7 +139,7 @@ Public Sub ExportDashPDF()
     f = OutFolder("Reports")
     If Len(f) = 0 Then Exit Sub
     f = f & Application.PathSeparator & "Dashboard_" & Format(Now, "yyyymmdd_hhnn") & ".pdf"
-    shDash.ExportAsFixedFormat Type:=0, Filename:=f, Quality:=0, OpenAfterPublish:=True
+    ExportSheetPdf shDash, f
 End Sub
 
 Public Sub BackupWorkbook()

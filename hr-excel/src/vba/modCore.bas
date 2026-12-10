@@ -80,18 +80,92 @@ Public Sub FastOff()
     Application.StatusBar = False
 End Sub
 
-Public Function OutFolder(ByVal subName As String) As String
+Private PrevPrinter As String
+
+' local folder of the workbook (OneDrive web paths are mapped to the local Desktop)
+Public Function BaseFolder() As String
     Dim p As String
     p = ThisWorkbook.Path
-    If Len(p) = 0 Then
-        Msg AR("يرجى حفظ الملف أولاً على جهازك ثم إعادة المحاولة"), 48
+    If Len(p) = 0 Or LCase$(Left$(p, 4)) = "http" Then
+        On Error Resume Next
+        p = CreateObject("WScript.Shell").SpecialFolders("Desktop")
+        If Len(p) = 0 Then p = Environ$("USERPROFILE") & "\Desktop"
+        On Error GoTo 0
+    End If
+    BaseFolder = p
+End Function
+
+Public Function OutFolder(ByVal subName As String) As String
+    Dim p As String
+    p = BaseFolder() & Application.PathSeparator & subName
+    On Error Resume Next
+    If Len(Dir(p, 16)) = 0 Then MkDir p
+    If Len(Dir(p, 16)) = 0 Then
+        Msg AR("تعذر إنشاء المجلد:") & vbCrLf & p, 16
         OutFolder = ""
         Exit Function
     End If
-    p = p & Application.PathSeparator & subName
-    If Len(Dir(p, 16)) = 0 Then MkDir p
     OutFolder = p
 End Function
+
+' switch Excel to the built-in "Microsoft Print to PDF" printer so that PDF export
+' does not wait for an offline / network default printer
+Public Sub BeginPdf()
+    Dim cur As String, onWord As String, before As String, pos As Long, i As Long
+    On Error Resume Next
+    PrevPrinter = ""
+    cur = Application.ActivePrinter
+    If InStr(1, cur, "PDF", vbTextCompare) > 0 Then Exit Sub
+    PrevPrinter = cur
+    onWord = "on"
+    pos = InStrRev(cur, " Ne")
+    If pos > 1 Then
+        before = Left$(cur, pos - 1)
+        If InStrRev(before, " ") > 0 Then onWord = Mid$(before, InStrRev(before, " ") + 1)
+    End If
+    For i = 0 To 30
+        Err.Clear
+        Application.ActivePrinter = "Microsoft Print to PDF " & onWord & " Ne" & Format(i, "00") & ":"
+        If Err.Number = 0 Then Exit Sub
+        If onWord <> "on" Then
+            Err.Clear
+            Application.ActivePrinter = "Microsoft Print to PDF on Ne" & Format(i, "00") & ":"
+            If Err.Number = 0 Then Exit Sub
+        End If
+    Next i
+End Sub
+
+Public Sub EndPdf()
+    On Error Resume Next
+    If Len(PrevPrinter) > 0 Then Application.ActivePrinter = PrevPrinter
+    PrevPrinter = ""
+End Sub
+
+Public Function SavePdf(ByVal target As Object, ByVal f As String, ByVal openAfter As Boolean) As Boolean
+    On Error GoTo fail
+    target.ExportAsFixedFormat Type:=0, Filename:=f, Quality:=0, IncludeDocProperties:=True, IgnorePrintAreas:=False, OpenAfterPublish:=openAfter
+    SavePdf = True
+    Exit Function
+fail:
+    Msg AR("تعذر إنشاء ملف PDF:") & vbCrLf & f & vbCrLf & Err.Description, 16
+    SavePdf = False
+End Function
+
+' single sheet export with printer switch
+Public Sub ExportSheetPdf(ByVal target As Object, ByVal f As String)
+    Application.StatusBar = "PDF..."
+    Application.Cursor = 2   ' xlWait
+    BeginPdf
+    SavePdf target, f, True
+    EndPdf
+    Application.Cursor = -4143
+    Application.StatusBar = False
+End Sub
+
+Public Sub OpenFolder(ByVal p As String)
+    On Error Resume Next
+    Shell "explorer.exe """ & p & """", 1
+End Sub
 
 ' ---------------------------------------------------- navigation
 Private Sub GoSheet(ByVal ws As Worksheet)

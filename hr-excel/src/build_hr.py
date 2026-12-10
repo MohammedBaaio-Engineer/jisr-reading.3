@@ -657,7 +657,7 @@ def simple_sheet(code, title, subtitle, tname, cols, rows, buttons_, widths, nam
     for c in cols:
         c.setdefault('header_format', hdr_f)
     ws.add_table(hdr, 0, hdr + max(1, len(rows)), last, {'name': tname, 'columns': cols, 'data': data,
-                                                         'style': 'Table Style Medium 2'})
+                                                         'style': 'Table Style Medium 2', 'autofilter': False})
     ws.set_row(hdr, 36)
     for i, w in enumerate(widths):
         ws.set_column(i, i, abs(w), None, {'hidden': w < 0})
@@ -911,7 +911,6 @@ ws.conditional_format('A6:Z205', {'type': 'formula', 'criteria': '=AND($B6<>"",M
 ws.conditional_format('A6:Z205', {'type': 'formula', 'criteria': '=$B6<>""', 'format': plain})
 ws.conditional_format('X6:X205', {'type': 'data_bar', 'bar_color': '#9DC3E6', 'bar_solid': True})
 ws.freeze_panes(5, 3)
-ws.autofilter('A4:Z205')
 ws.set_landscape()
 ws.set_paper(9)
 ws.fit_to_pages(1, 0)

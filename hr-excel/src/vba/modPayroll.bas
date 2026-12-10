@@ -105,7 +105,7 @@ Public Sub ExportSlipPDF()
     f = SlipFolder()
     If Len(f) = 0 Then Exit Sub
     f = f & Application.PathSeparator & "Payslip_" & id & ".pdf"
-    shSlip.ExportAsFixedFormat Type:=0, Filename:=f, Quality:=0, IncludeDocProperties:=True, IgnorePrintAreas:=False, OpenAfterPublish:=True
+    ExportSheetPdf shSlip, f
 End Sub
 
 Public Sub ExportAllSlips()
@@ -116,22 +116,29 @@ Public Sub ExportAllSlips()
     If Not Ask(AR("سيتم إنشاء ملف PDF لقسيمة راتب كل موظف في المجلد:") & vbCrLf & f & vbCrLf & AR("هل تريد المتابعة؟")) Then Exit Sub
     keep = shSlip.Range("SlipID").Value
     Application.ScreenUpdating = False
+    Application.Cursor = 2
+    BeginPdf
     On Error GoTo fail
     For i = 1 To UBound(data, 1)
         If Len(CStr(data(i, P_ID))) > 0 Then
             shSlip.Range("SlipID").Value = data(i, P_ID)
             Application.Calculate
             Application.StatusBar = "PDF " & data(i, P_ID)
-            shSlip.ExportAsFixedFormat Type:=0, Filename:=f & Application.PathSeparator & "Payslip_" & data(i, P_ID) & ".pdf", Quality:=0, OpenAfterPublish:=False
+            If Not SavePdf(shSlip, f & Application.PathSeparator & "Payslip_" & data(i, P_ID) & ".pdf", False) Then Exit For
             n = n + 1
         End If
     Next i
     shSlip.Range("SlipID").Value = keep
+    EndPdf
+    Application.Cursor = -4143
     Application.StatusBar = False
     Application.ScreenUpdating = True
     Msg AR("تم إنشاء ") & n & AR(" قسيمة راتب بصيغة PDF في المجلد:") & vbCrLf & f
+    OpenFolder f
     Exit Sub
 fail:
+    EndPdf
+    Application.Cursor = -4143
     shSlip.Range("SlipID").Value = keep
     Application.StatusBar = False
     Application.ScreenUpdating = True
@@ -147,5 +154,5 @@ Public Sub ExportPayrollPDF()
     f = OutFolder("Reports")
     If Len(f) = 0 Then Exit Sub
     f = f & Application.PathSeparator & "Payroll_" & Format(NR("MStart").Value, "yyyy-mm") & ".pdf"
-    shPay.ExportAsFixedFormat Type:=0, Filename:=f, Quality:=0, OpenAfterPublish:=True
+    ExportSheetPdf shPay, f
 End Sub
