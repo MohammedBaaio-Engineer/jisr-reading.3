@@ -34,6 +34,7 @@ Public Const C_BASIC As Long = 19
 Public Const C_TOTAL As Long = 23
 
 Public Const SHEET_PWD As String = "1234"
+Private PrevPrinter As String
 
 ' ---- decode Arabic text stored as hex (4 hex digits per character)
 Public Function AR(ByVal h As String) As String
@@ -79,8 +80,6 @@ Public Sub FastOff()
     Application.ScreenUpdating = True
     Application.StatusBar = False
 End Sub
-
-Private PrevPrinter As String
 
 ' local folder of the workbook (OneDrive web paths are mapped to the local Desktop)
 Public Function BaseFolder() As String
