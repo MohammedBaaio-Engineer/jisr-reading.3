@@ -79,7 +79,7 @@ def build_vba_bin(path):
         fn = os.path.join(HERE, 'vba', code + '.cls')
         sheet_code[code] = load_vba(code + '.cls') if os.path.exists(fn) else 'Option Explicit\r\n'
     std = [(n, load_vba(n + '.bas')) for n in
-           ['modCore', 'modEmployee', 'modOps', 'modPayroll', 'modReports']]
+           ['modCore', 'modEmployee', 'modOps', 'modPayroll', 'modReports', 'modUI']]
     data = vbaproj.build_vba_project(load_vba('ThisWorkbook.cls'),
                                      [(c, sheet_code[c]) for c, _, _ in SHEETS], std)
     open(path, 'wb').write(data)
@@ -987,7 +987,7 @@ ws.write('E24', 'اعتماد الموارد البشرية: ...................
 ws.write_formula('B26', '="صدرت بتاريخ: "&TEXT(TODAY(),"yyyy/mm/dd")', note_f)
 for i, (cap, mac) in enumerate([('تصدير القسيمة PDF', 'ExportSlipPDF'), ('قسائم جميع الموظفين PDF', 'ExportAllSlips'),
                                  ('معاينة الطباعة', 'PrintSlip'), ('مسير الرواتب', 'GoPay'), ('الرئيسية', 'GoHome')]):
-    button(ws, 4 + i * 2, 7, cap, mac, width=160, height=28)
+    button(ws, 4 + i * 2, 7, cap, mac, width=150, height=28)
 ws.print_area('B2:F26')
 ws.set_paper(9)
 ws.fit_to_pages(1, 1)
@@ -1119,7 +1119,7 @@ for i, (l, f, ff) in enumerate(extra):
     ws.write_formula(rr, c + 1, f, ff)
 for i, (cap, mac) in enumerate([('تعديل البيانات', 'CardEdit'), ('تصدير الملف PDF', 'ExportActivePDF'),
                                  ('سجل الموظفين', 'GoEmp'), ('الرئيسية', 'GoHome')]):
-    button(ws, 3 + i * 2, 7, cap, mac, width=160, height=28)
+    button(ws, 3 + i * 2, 7, cap, mac, width=150, height=28)
 ws.print_area('B1:F%d' % (row + 5))
 ws.fit_to_pages(1, 1)
 ws.set_paper(9)
@@ -1515,6 +1515,7 @@ nav = [
     ('نسخة احتياطية', 'BackupWorkbook', 'حفظ نسخة احتياطية مؤرخة في مجلد Backups'),
     ('قفل أوراق المعادلات', 'ProtectSheets', 'حماية المعادلات من التعديل غير المقصود'),
     ('فتح الأوراق', 'UnprotectSheets', 'إلغاء الحماية للتعديل على التصميم'),
+    ('وضع البرنامج / Excel', 'ToggleAppMode', 'إظهار أو إخفاء أدوات Excel (الشريط والأعمدة والتبويبات) — اختصار: Ctrl+Shift+E'),
 ]
 desc_f = fmt('desc', font_color=DGREY, align='right', text_wrap=True, bg_color='white', bottom=1, bottom_color='#EDEDED')
 ws.merge_range('B7:F7', 'القائمة الرئيسية — اضغط على أي زر للانتقال', fmt('navh', bold=True, font_color='white', bg_color=BLUE, align='center'))
@@ -1539,6 +1540,7 @@ guide = [
     '8) القسائم: من "قسيمة الراتب" اختر الموظف أو صدّر قسائم جميع الموظفين PDF دفعة واحدة.',
     '9) لوحة التحكم: غيّر فلتر القسم أو الجنسية، أو انقر مرتين على اسم قسم في جدول الأقسام.',
     '10) الأعمدة الملوّنة بالأزرق الفاتح في الجداول محسوبة تلقائياً — لا تكتب فيها.',
+    '11) الملف يعمل بوضع البرنامج (بدون شريط Excel). للرجوع لواجهة Excel العادية اضغط Ctrl+Shift+E أو زر "وضع البرنامج / Excel".',
 ]
 for i, g in enumerate(guide):
     ws.merge_range(hr + 1 + i, 1, hr + 1 + i, 5, g, fmt('guide', align='right', font_color='#262626', text_wrap=True))
@@ -1552,6 +1554,24 @@ ws.set_first_sheet()
 ws = WS['shSet']
 ws.set_row(2, 30)
 button(ws, 2, 1, 'الرئيسية', 'GoHome', width=140, height=26)
+
+# ---- program look: hide headings everywhere, trim unused area on screen-style sheets
+for code, ws_ in WS.items():
+    ws_.hide_row_col_headers()
+TRIM = {'shHome': (6, 45), 'shDash': (20, 102), 'shForm': (7, 26), 'shCard': (7, 45), 'shSlip': (7, 28)}
+for code, (lastc, lastr) in TRIM.items():
+    ws_ = WS[code]
+    for r in range(lastr + 1):
+        if r not in ws_.set_rows:
+            ws_.set_row(r, 15)
+    ws_.set_default_row(hide_unused_rows=True)
+    first_hidden = lastc + 1
+    if code in ('shForm', 'shCard', 'shSlip'):
+        # keep helper columns (J/K) hidden but present
+        ws_.set_column(first_hidden, 8, 3, None, {'hidden': True})
+        ws_.set_column(11, 16383, None, None, {'hidden': True})
+    else:
+        ws_.set_column(first_hidden, 16383, None, None, {'hidden': True})
 
 wb.close()
 print('written', OUT)
