@@ -1,0 +1,9 @@
+// يجمع كل الملفات في صفحة واحدة تعمل بدون إنترنت: node build.mjs
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url';
+const R = path.dirname(fileURLToPath(import.meta.url)), rd = f => fs.readFileSync(path.join(R, f), 'utf8');
+const js = ['engine', 'world', 'awk', 'commands', 'commands2', 'content/a', 'content/b', 'content/c', 'content/w', 'content/d', 'term', 'desktop', 'ui'].map(f => rd(`src/${f}.js`)).join('\n');
+const U = { arabic: 'U+0600-06FF,U+0750-077F,U+08A0-08FF,U+200C-200E,U+2010-2011,U+204F,U+2E41,U+FB50-FDFF,U+FE80-FEFC', latin: 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-200B,U+2012-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2215' };
+const face = (fam, f, w, sub) => `@font-face{font-family:'${fam}';font-weight:${w};font-display:swap;src:url(data:font/woff2;base64,${fs.readFileSync(path.join(R, 'fonts', f)).toString('base64')}) format('woff2')${sub ? `;unicode-range:${U[sub]}` : ''}}`;
+const css = [400, 600, 700].flatMap(w => [face('IBM Plex Sans Arabic', `ibm-plex-sans-arabic-arabic-${w}-normal.woff2`, w, 'arabic'), face('IBM Plex Sans Arabic', `ibm-plex-sans-arabic-latin-${w}-normal.woff2`, w, 'latin'), face('IBM Plex Mono', `ibm-plex-mono-latin-${w}-normal.woff2`, w)]).join('') + rd('src/style.css');
+const html = `<!DOCTYPE html>\n<html lang="ar" dir="rtl">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>لينكس بلا رهبة</title>\n<style>${css}</style>\n</head>\n<body>\n<noscript>هذه الصفحة تحتاج إلى JavaScript لتشغيل المحاكي.</noscript>\n<script>\n(()=>{'use strict';\n${js.replace(/<\/script/gi, '<\\/script')}\n})();\n</script>\n</body>\n</html>\n`;
+fs.mkdirSync(path.join(R, 'dist'), { recursive: true }); fs.writeFileSync(path.join(R, 'dist/linux-journey.html'), html); console.log('dist/linux-journey.html', Math.round(html.length / 1024) + ' KB');

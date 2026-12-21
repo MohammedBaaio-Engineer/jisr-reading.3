@@ -1,0 +1,166 @@
+STAGES.push({
+  id: 's4', n: 'المستخدمون والصلاحيات', goal: 'تفهم رسالة Permission denied وتحلها بالطريقة الصحيحة', win: 'الصلاحيات ليست عقبة. هي التي تجعل الخطأ محدود الأثر.',
+  lessons: [
+    { id: '4.1', t: 'قراءة الصلاحيات', min: 8, intro: 'السطر `-rw-r--r--` ثلاث مجموعات: المالك، ثم المجموعة، ثم الجميع. والحروف: r قراءة، w كتابة، x تنفيذ (أو دخول، إذا كان مجلداً).', perm: true,
+      setup: L => { L.file('/home/student/lab/public.txt', 'open\n'); L.file('/home/student/lab/secret.txt', 'hidden\n', 'root', 0o600); L.file('/home/student/lab/run.sh', '#!/bin/bash\necho "it works"\n'); L.w.start = '/home/student/lab'; },
+      tasks: [
+        T('العمود الأول هو الصلاحيات، والثالث المالك، والرابع المجموعة.', 'اعرض ملفات المجلد الحالي بالتفاصيل.', 'ls -l', 'ls -l', C => C.ran('ls', /-\w*l/)),
+        T('الملف `secret.txt` صلاحياته `-rw-------` ومالكه root.', 'حاول قراءة `secret.txt` بحسابك العادي.', 'cat secret.txt', 'cat secret.txt', C => C.out(/secret\.txt: Permission denied/)),
+        T('قبل أن تحل المشكلة، اعرف من أنت وما مجموعاتك.', 'اعرض هويتك ومجموعاتك بالأمر `id`.', 'id', 'id', C => C.ran('id') || C.ran('groups')),
+        T('`stat` تعرض الصلاحيات بالأرقام وبالحروف معاً.', 'اعرض تفاصيل `public.txt` بالأمر `stat`.', 'stat public.txt', 'stat public.txt', C => C.ran('stat', /public/)),
+        T('صلاحية المجلد نفسه تهم أيضاً. الخيار `-d` يعرض المجلد وليس محتواه.', 'اعرض صلاحيات المجلد `/root` نفسه.', 'ls -ld /root', 'ls -ld /root', C => C.ran('ls', /d.*\/root/))],
+      quiz: [['`-rw-r-----` من يستطيع القراءة؟', ['المالك والمجموعة', 'الجميع', 'المالك فقط', 'root فقط'], 0, 'المجموعة الثالثة (الجميع) بلا صلاحيات.'], ['ماذا تعني x على مجلد؟', ['السماح بالدخول إليه', 'تشغيله كبرنامج', 'حذفه', 'لا معنى لها'], 0, 'بدون x لا يمكنك cd إليه.']] },
+    { id: '4.2', t: 'تغيير الصلاحيات: chmod', min: 9, intro: 'طريقتان: بالحروف `u+x` (أضف التنفيذ للمالك)، أو بالأرقام: r=4 و w=2 و x=1 وتُجمع. فالرقم 754 يعني `rwx` للمالك، و`r-x` للمجموعة، و`r--` للجميع.', perm: true,
+      setup: L => { L.file('/home/student/lab/run.sh', '#!/bin/bash\necho "it works"\n'); L.file('/home/student/lab/private.txt', 'my notes\n'); L.file('/home/student/lab/page.html', '<p>hi</p>\n', 'student', 0o600); L.w.start = '/home/student/lab'; },
+      tasks: [
+        T('السكربت الجديد لا يملك صلاحية التنفيذ. `./` تعني: من هذا المجلد.', 'حاول تشغيل `./run.sh` كما هو.', './run.sh', './run.sh', C => C.out(/run\.sh: Permission denied/)),
+        T('`u+x`: للمالك (user) أضف (+) التنفيذ (x).', 'أعطِ نفسك صلاحية تنفيذ `run.sh` ثم شغّله.', 'chmod u+x run.sh ثم ./run.sh', 'chmod u+x run.sh\n./run.sh', C => C.out(/it works/) && C.n('/home/student/lab/run.sh').m & 0o100),
+        T('600 تعني: قراءة وكتابة لي وحدي (4+2=6). مناسبة للملفات الخاصة ومفاتيح SSH.', 'اجعل `private.txt` لك وحدك بالرقم 600.', 'chmod 600 private.txt', 'chmod 600 private.txt', C => C.perm('/home/student/lab/private.txt', 0o600)),
+        T('644 هي الشائعة للملفات العادية: المالك يكتب والجميع يقرأ.', 'اجعل `page.html` بصلاحية 644.', 'chmod 644 page.html', 'chmod 644 page.html', C => C.perm('/home/student/lab/page.html', 0o644)),
+        T('755 هي الشائعة للمجلدات والبرامج.', 'اجعل `run.sh` بصلاحية 755 وتأكد بـ `ls -l`.', 'chmod 755 run.sh ثم ls -l', 'chmod 755 run.sh\nls -l', C => C.perm('/home/student/lab/run.sh', 0o755) && C.ran('ls', /-\w*l/))],
+      quiz: [['ما الذي يعنيه 640؟', ['المالك يقرأ ويكتب، والمجموعة تقرأ، والباقي لا شيء', 'الجميع يقرأ', 'المالك فقط', 'تنفيذ للجميع'], 0, '6=rw و 4=r و 0=لا شيء.'], ['زميل اقترح `chmod 777` لحل المشكلة. لماذا ترفض؟', ['تسمح لأي مستخدم بالتعديل والتنفيذ', 'لأنها بطيئة', 'لأنها تحذف الملف', 'لا مانع منها'], 0, 'ابحث عن المالك أو المجموعة الصحيحة بدلاً من فتح الملف للجميع.']] },
+    { id: '4.3', t: 'sudo وتغيير المالك', min: 9, intro: '`sudo` تنفّذ أمراً واحداً بصلاحية المدير، وتطلب كلمة سرك أنت. كلمة السر في هذا المحاكي: `linux`. لن ترى شيئاً أثناء كتابتها، وهذا طبيعي.',
+      map: [['Run as administrator', 'sudo'], ['Administrator', 'root']],
+      setup: L => { L.dir('/srv/app', 'root'); L.file('/srv/app/config.ini', 'env=prod\n', 'root'); L.file('/srv/app/data.txt', 'data\n', 'root'); },
+      tasks: [
+        T('جرّب أولاً بدون sudo لترى الفرق.', 'حاول إنشاء ملف `/srv/app/test.txt` بـ touch.', 'touch /srv/app/test.txt', 'touch /srv/app/test.txt', C => C.out(/cannot touch.*Permission denied/)),
+        T('الكتابة خارج مجلدك تحتاج إلى صلاحية المدير. الخطأ في كلمة السر يعطيك محاولة أخرى، لا أكثر.', 'أعد الأمر مع `sudo` في البداية. كلمة السر: linux', 'sudo touch /srv/app/test.txt، أو الاختصار sudo !!', 'sudo touch /srv/app/test.txt', C => C.n('/srv/app/test.txt')),
+        T('الملف الجديد مالكه root، لأن root هو من أنشأه.', 'تأكد من المالك بعرض تفاصيل `/srv/app`.', 'ls -l /srv/app', 'ls -l /srv/app', C => C.ran('ls', /srv\/app/)),
+        T('`chown مالك:مجموعة ملف` تغيّر الملكية. هذا هو الحل الصحيح غالباً بدل 777.', 'اجعل `/srv/app/data.txt` ملكاً لـ `student:student`.', 'sudo chown student:student /srv/app/data.txt', 'sudo chown student:student /srv/app/data.txt', C => C.n('/srv/app/data.txt').o === 'student' && C.n('/srv/app/data.txt').g === 'student'),
+        T('`-R` تطبق التغيير على المجلد وكل ما بداخله. راجع المسار جيداً قبل استخدامها.', 'اجعل المجلد `/srv/app` كله لـ student.', 'sudo chown -R student:student /srv/app', 'sudo chown -R student:student /srv/app', C => C.n('/srv/app').o === 'student' && C.n('/srv/app/config.ini').o === 'student'),
+        T('أوامر `sudo` تُسجَّل باسمك، وهذا يسهّل المراجعة في الشركات.', 'اعرض الأوامر التي نُفّذت بـ sudo من `/var/log/auth.log`.', 'grep sudo /var/log/auth.log', 'grep sudo /var/log/auth.log', C => C.out(/COMMAND=/))],
+      quiz: [['sudo تطلب كلمة سر من؟', ['كلمة سرك أنت', 'كلمة سر root', 'كلمة سر الشبكة', 'لا تطلب'], 0, 'بشرط أن تكون في مجموعة sudo (أو wheel في Red Hat).'], ['خادم الويب لا يستطيع قراءة ملفات موقعك. ما الحل الأنسب؟', ['تغيير المالك أو المجموعة إلى مستخدم الخادم', 'chmod 777', 'تشغيل كل شيء بـ root', 'حذف الملفات'], 0, 'صلاحية محددة لمن يحتاجها.'], ['متى تستخدم sudo؟', ['عندما يحتاج الأمر فعلاً إلى صلاحية المدير', 'مع كل الأوامر', 'لا تستخدم أبداً', 'لقراءة ملفاتك'], 0, 'استخدامها دائماً يزيد أثر أي خطأ.']] },
+    { id: '4.4', t: 'المستخدمون والمجموعات', min: 10, intro: 'موظف جديد وصل، وهذا سيناريو متكرر في عمل IT: أنشئ حسابه، وضعه في مجموعته، وأعطه مجلداً مشتركاً.',
+      setup: L => { L.group('developers'); },
+      tasks: [
+        T('`adduser` في Ubuntu تسألك خطوة بخطوة وتنشئ المجلد الشخصي.', 'أنشئ المستخدم `khaled` بـ `sudo adduser khaled`. كلمة سره مثلاً: `Pass123` (تُكتب مرتين). اضغط Enter لبقية الأسئلة.', 'ستُسأل أولاً عن كلمة سر sudo وهي linux.', 'sudo adduser khaled', C => C.m().users.khaled?.pw, { in: ['Pass123', 'Pass123', '', 'y'] }),
+        T('`id` مع اسم تعرض معلومات أي مستخدم.', 'تأكد من إنشاء khaled.', 'id khaled', 'id khaled', C => C.ran('id', /khaled/)),
+        T('`-aG` تعني: أضف إلى مجموعة. بدون a تُمسح مجموعاته الإضافية القديمة، وهذا خطأ مشهور.', 'أضف khaled إلى مجموعة `developers`.', 'sudo usermod -aG developers khaled', 'sudo usermod -aG developers khaled', C => C.m().groups.developers.mem.includes('khaled')),
+        T('المجلد المشترك: مالكه root، ومجموعته developers، وصلاحيته 770.', 'أنشئ `/srv/dev` واجعل مجموعته `developers` وصلاحيته 770.', 'sudo mkdir /srv/dev ثم sudo chown root:developers /srv/dev ثم sudo chmod 770 /srv/dev', 'sudo mkdir /srv/dev\nsudo chown root:developers /srv/dev\nsudo chmod 770 /srv/dev', C => { const n = C.n('/srv/dev'); return n && n.g === 'developers' && (n.m & 0o777) === 0o770; }),
+        T('اختبر كأنك هو. `su - khaled` تدخل بحسابه، و`exit` ترجعك.', 'ادخل بحساب khaled، وأنشئ ملفاً في `/srv/dev`، ثم اخرج.', 'su - khaled ثم touch /srv/dev/hi ثم exit', 'su - khaled\ntouch /srv/dev/hi\nexit', C => Object.values(C.n('/srv/dev')?.c || {}).some(f => f.o === 'khaled') && C.user() === 'student', { in: ['Pass123'] }),
+        T('الموظف غادر؟ أقفل الحساب ولا تحذفه مباشرة، فقد تحتاج إلى ملفاته.', 'أقفل حساب khaled بـ `usermod -L`.', 'sudo usermod -L khaled', 'sudo usermod -L khaled', C => C.m().users.khaled.locked)],
+      quiz: [['ماذا يحدث مع `usermod -G docker ali` بدون a؟', ['تُستبدل كل مجموعاته الإضافية بـ docker', 'يُضاف إلى docker فقط', 'خطأ', 'يُحذف المستخدم'], 0, 'قد يفقد صلاحية sudo. استخدم -aG.'], ['أين قائمة المستخدمين؟', ['/etc/passwd', '/home/users', '/var/users', '/etc/users'], 0, 'وكلمات السر المشفرة في /etc/shadow.']] },
+  ],
+  exam: {
+    q: [['ما الرقم المقابل لـ `rwxr-xr-x`؟', ['755', '777', '644', '750'], 0, '7=rwx و 5=r-x.'], ['مفتاح SSH خاص. ما صلاحيته؟', ['600', '644', '755', '777'], 0, 'لصاحبه فقط.'], ['أي أمر يضيف مستخدماً إلى مجموعة بأمان؟', ['usermod -aG', 'usermod -G', 'groupadd', 'chown'], 0, 'a من append.'], ['`Permission denied` عند تعديل `/etc/hosts`. ما الخطوة؟', ['sudo مع محرر النصوص', 'chmod 777 /etc/hosts', 'chown لنفسك', 'إعادة التشغيل'], 0, 'ملف نظام، فاستخدم sudo للتعديل فقط.']],
+    setup: L => { L.file('/home/student/deploy.sh', '#!/bin/bash\necho deployed\n'); L.dir('/srv/web', 'root'); L.file('/srv/web/index.html', 'site\n', 'root'); },
+    tasks: [X('اجعل `~/deploy.sh` قابلاً للتنفيذ ثم شغّله', 'chmod +x deploy.sh\n./deploy.sh', C => C.out(/^deployed$/m) && C.n('/home/student/deploy.sh').m & 0o100), X('اجعل `/srv/web` وكل ما بداخله ملكاً لـ `www-data:www-data`', 'sudo chown -R www-data:www-data /srv/web', C => C.n('/srv/web').o === 'www-data' && C.n('/srv/web/index.html').g === 'www-data'), X('أنشئ مجموعة اسمها `support` ومستخدماً اسمه `noor` له مجلد شخصي', 'sudo groupadd support\nsudo useradd -m noor', C => C.m().groups.support && C.m().users.noor && C.n('/home/noor')), X('أضف `noor` إلى مجموعة `support`', 'sudo usermod -aG support noor', C => C.m().groups.support?.mem.includes('noor'))],
+  },
+});
+
+STAGES.push({
+  id: 's5', n: 'البرامج والأرشيف', goal: 'تثبّت وتحدّث وتزيل البرامج، وتضغط الملفات وتفكّها', win: 'بدل البحث عن ملفات setup في المواقع، معظم برامجك في مكان واحد موثوق.',
+  lessons: [
+    { id: '5.1', t: 'التثبيت بـ apt', min: 8, intro: 'في Ubuntu مدير الحزم `apt` يحمّل البرامج من مستودعات موثوقة. الخطوة الأولى: `apt update` لتحديث القائمة. هي لا تحدّث البرامج نفسها.', map: [['setup.exe', 'apt install'], ['Windows Update', 'apt update && apt upgrade'], ['Uninstall', 'apt remove']],
+      tasks: [
+        T('جرّب برنامجاً غير مثبت. لاحظ أن النظام يقترح طريقة تثبيته.', 'نفّذ `tree` واقرأ الرد.', 'tree', 'tree', C => C.fail(127)),
+        T('القائمة المحلية قديمة، فحدّثها أولاً.', 'حدّث قائمة الحزم.', 'sudo apt update', 'sudo apt update', C => C.m().fresh),
+        T('سيسألك `[Y/n]`. الحرف الكبير هو الاختيار الافتراضي عند ضغط Enter.', 'ثبّت `tree`.', 'sudo apt install tree', 'sudo apt install tree', C => C.m().pkgs.tree, { in: ['y'] }),
+        T('جرّب ما ثبّته.', 'اعرض `Documents` كشجرة.', 'tree Documents', 'tree Documents', C => C.ran('tree')),
+        T('`apt search` تبحث، و`apt show` تعرض التفاصيل.', 'ابحث عن حزمة متعلقة بـ `disk usage`.', 'apt search "disk usage"', 'apt search "disk usage"', C => C.ran('apt', /search/)),
+        T('`-y` توافق تلقائياً. تفيد في السكربتات، لكن اقرأ القائمة قبل الاعتياد عليها.', 'ثبّت `htop` و`ncdu` معاً بأمر واحد مع `-y`.', 'sudo apt install -y htop ncdu', 'sudo apt install -y htop ncdu', C => C.m().pkgs.htop && C.m().pkgs.ncdu)],
+      quiz: [['`Unable to locate package`. ما أول ما تجربه؟', ['sudo apt update ثم مراجعة الاسم', 'إعادة تثبيت النظام', 'chmod', 'تحميله من موقع عشوائي'], 0, 'القائمة قديمة أو الاسم خطأ.'], ['ما الفرق بين update و upgrade؟', ['update للقائمة، و upgrade للبرامج نفسها', 'لا فرق', 'العكس', 'upgrade للقائمة'], 0, 'لذلك تُكتبان معاً غالباً.']] },
+    { id: '5.2', t: 'التحديث والإزالة', min: 7, intro: 'جهازك الشخصي حدّثه بانتظام. أما السيرفر فيحتاج إلى موعد متفق عليه، لأن التحديث قد يعيد تشغيل خدمات.',
+      setup: L => { L.m().fresh = true; installPkg(L.m(), 'cowsay'); },
+      tasks: [
+        T('اعرف ما سيتغير قبل أن تغيّره.', 'اعرض الحزم التي لها تحديث.', 'apt list --upgradable', 'apt list --upgradable', C => C.ran('apt', /upgradable/)),
+        T('التحديث الفعلي.', 'حدّث كل البرامج.', 'sudo apt upgrade', 'sudo apt upgrade', C => C.m().upg, { in: ['y'] }),
+        T('`dpkg -l` تعرض كل المثبت. مررها إلى grep.', 'هل `cowsay` مثبت؟ تأكد بـ `dpkg -l | grep cowsay`.', 'dpkg -l | grep cowsay', 'dpkg -l | grep cowsay', C => C.out(/ii\s+cowsay/)),
+        T('`remove` تزيل البرنامج وتبقي إعداداته. `purge` تزيل الاثنين.', 'أزل `cowsay`.', 'sudo apt remove cowsay', 'sudo apt remove cowsay', C => !C.m().pkgs.cowsay, { in: ['y'] }),
+        T('البرامج الرسومية تُثبَّت أيضاً من متجر Software، بدون أي أمر.', 'ثبّت `vlc` من برنامج <b>Software</b> أو من التيرمنال.', 'أيقونة الحقيبة في الشريط الجانبي، ثم Install.', 'sudo apt install -y vlc', C => C.m().pkgs.vlc)],
+      quiz: [['تريد إزالة برنامج مع ملفات إعداداته', ['apt purge', 'apt remove', 'apt clean', 'rm -rf /etc'], 0, 'purge تزيل إعدادات النظام الخاصة به أيضاً.'], ['متى تحدّث سيرفراً يخدم عملاء؟', ['في نافذة صيانة متفق عليها وبعد نسخة احتياطية', 'فوراً وقت الذروة', 'أبداً', 'بدون إخبار أحد'], 0, 'التحديث قد يعيد تشغيل الخدمات.']] },
+    { id: '5.3', t: 'الضغط وفك الضغط', min: 8, intro: '`tar` تجمع الملفات، و`z` تضغطها. احفظ كلمتين: <b>c</b>reate و e<b>x</b>tract. فتصبح `tar -czf` للإنشاء و`tar -xzf` للفك.',
+      setup: L => { const h = '/home/student/site'; for (const f of ['index.html', 'style.css', 'about.html']) L.file(`${h}/${f}`, (f + '\n').repeat(40)); },
+      tasks: [
+        T('f تعني اسم الملف، ويأتي بعدها مباشرة.', 'اضغط مجلد `site` في `site.tar.gz`.', 'tar -czf site.tar.gz site', 'tar -czf site.tar.gz site', C => C.n('/home/student/site.tar.gz')?.ar),
+        T('انظر داخل الأرشيف قبل فكه. t من list.', 'اعرض محتويات `site.tar.gz` بدون فك.', 'tar -tzf site.tar.gz', 'tar -tzf site.tar.gz', C => C.ran('tar', /t.*site/) && C.out(/site\/index\.html/)),
+        T('`-C` تحدد مكان الفك. المجلد يجب أن يكون موجوداً.', 'أنشئ `restore` وفك الأرشيف داخله.', 'mkdir restore ثم tar -xzf site.tar.gz -C restore', 'mkdir restore\ntar -xzf site.tar.gz -C restore', C => C.n('/home/student/restore/site/index.html')),
+        T('صيغة zip مناسبة للتبادل مع مستخدمي ويندوز.', 'اضغط `site` في `site.zip` باستخدام `zip -r`.', 'zip -r site.zip site', 'zip -r site.zip site', C => C.n('/home/student/site.zip')?.ar?.length > 2),
+        T('والفك بـ `unzip`.', 'فك `site.zip` في مجلد اسمه `fromzip`.', 'unzip site.zip -d fromzip', 'unzip site.zip -d fromzip', C => C.n('/home/student/fromzip/site/index.html')),
+        T('اسم يحمل التاريخ يمنع الكتابة فوق النسخ القديمة.', 'أنشئ أرشيفاً باسم فيه تاريخ اليوم: `tar -czf backup-$(date +%F).tar.gz site`', '$(...) تنفّذ الأمر وتضع ناتجه مكانه.', 'tar -czf backup-$(date +%F).tar.gz site', C => Object.keys(C.n('/home/student').c).some(k => /^backup-\d{4}-\d\d-\d\d\.tar\.gz$/.test(k)))],
+      quiz: [['أي أمر يفك `data.tar.gz`؟', ['tar -xzf data.tar.gz', 'tar -czf data.tar.gz', 'unzip data.tar.gz', 'open data.tar.gz'], 0, 'x من extract.'], ['لماذا تنفذ `tar -tzf` قبل الفك؟', ['لترى أين ستوضع الملفات', 'لتسريع الفك', 'إلزامي', 'للتشفير'], 0, 'بعض الأرشيفات تنثر ملفاتها في مجلدك.']] },
+  ],
+  exam: {
+    q: [['ما الترتيب الصحيح لتثبيت برنامج على جهاز جديد؟', ['apt update ثم apt install', 'apt install ثم apt update', 'apt upgrade فقط', 'dpkg ثم apt'], 0, 'القائمة أولاً.'], ['`Could not open lock file ... are you root?` ما السبب؟', ['نسيت sudo', 'القرص ممتلئ', 'لا يوجد إنترنت', 'الحزمة محذوفة'], 0, 'التثبيت يحتاج إلى صلاحية المدير.'], ['ماذا يفعل `tar -czf a.tar.gz b`؟', ['يضغط b داخل a.tar.gz', 'يفك a في b', 'يعرض المحتوى', 'يحذف b'], 0, 'c من create، وf يليها اسم الأرشيف.'], ['`$(date +%F)` داخل أمر', ['تُستبدل بتاريخ اليوم', 'نص ثابت', 'خطأ', 'تعليق'], 0, 'هذا استبدال الأمر بناتجه.']],
+    setup: L => { L.file('/home/student/reports/q4.txt', 'Q4\n'); },
+    tasks: [X('حدّث قائمة الحزم وثبّت `git`', 'sudo apt update\nsudo apt install -y git', C => C.m().pkgs.git), X('أزل برنامج `zip`', 'sudo apt remove -y zip', C => !C.m().pkgs.zip), X('اضغط `reports` في `reports.tar.gz`', 'tar -czf reports.tar.gz reports', C => C.n('/home/student/reports.tar.gz')?.ar?.some(a => a[0].includes('q4'))), X('فك `reports.tar.gz` داخل `/tmp`', 'tar -xzf reports.tar.gz -C /tmp', C => C.n('/tmp/reports/q4.txt'))],
+  },
+});
+
+STAGES.push({
+  id: 's6', n: 'العمليات والموارد', goal: 'تعرف لماذا الجهاز بطيء، ومن يستهلك موارده، وكيف توقفه', win: 'ابدأ دائماً بثلاثة أسئلة: المعالج، ثم الذاكرة، ثم القرص.',
+  lessons: [
+    { id: '6.1', t: 'من يستهلك المعالج؟', min: 9, intro: 'كل برنامج يعمل اسمه process وله رقم PID. تصل شكوى «الجهاز بطيء»، فتبحث عن العملية الأعلى استهلاكاً وتوقفها بلطف.', map: [['Task Manager', 'top / htop'], ['tasklist', 'ps aux'], ['taskkill /PID', 'kill'], ['taskkill /F', 'kill -9']],
+      setup: L => { addProc(L.m(), { pid: 4210, user: 'student', cmd: 'python3 /home/student/crunch.py', cpu: 97.4, mem: 8.2, tty: 'pts/1' }); addProc(L.m(), { pid: 4377, user: 'student', cmd: '/usr/bin/stuck-app --sync', cpu: 41, mem: 3, tty: '?', stubborn: true }); },
+      tasks: [
+        T('الأعلى استهلاكاً يظهر في الأعلى. راقب عمود %CPU.', 'افتح `top` ولاحظ العملية الأولى، ثم اخرج.', 'top ثم q', 'top', C => C.ran('top') || C.ran('htop')),
+        T('`ps aux` تعرض كل العمليات. `--sort=-%cpu` ترتبها، و`head` تكتفي بالأعلى.', 'اعرض أعلى 5 عمليات: `ps aux --sort=-%cpu | head -n 6`', 'السطر السادس لأن الأول عناوين.', 'ps aux --sort=-%cpu | head -n 6', C => C.ran('ps', /aux/)),
+        T('ابحث عن عملية بالاسم.', 'ما رقم PID للعملية `crunch.py`؟ استخدم ps مع grep.', 'ps aux | grep crunch', 'ps aux | grep crunch', C => C.ran('grep', /crunch/) || C.ran('pgrep')),
+        T('`kill` ترسل طلب إيقاف مهذباً (TERM) ليحفظ البرنامج عمله ويغلق.', 'أوقف العملية 4210.', 'kill 4210', 'kill 4210', C => !C.m().procs.some(p => p.pid === 4210)),
+        T('العملية 4377 عنيدة وستتجاهل الطلب. `kill -9` توقفها بالقوة، وهي الملاذ الأخير.', 'أوقف 4377: جرّب `kill` أولاً، ثم `kill -9`.', 'kill 4377 ثم kill -9 4377', 'kill 4377\nkill -9 4377', C => !C.m().procs.some(p => p.pid === 4377))],
+      quiz: [['لماذا نجرب `kill` قبل `kill -9`؟', ['ليتمكن البرنامج من حفظ بياناته والإغلاق', 'لأنها أسرع', 'لا فرق', 'لأن -9 ممنوعة'], 0, '-9 تقطع فوراً وقد تترك بيانات ناقصة.'], ['`kill` أعطت Operation not permitted', ['العملية لمستخدم آخر، وتحتاج إلى sudo', 'الرقم خطأ', 'العملية ميتة', 'القرص ممتلئ'], 0, 'لا يمكنك إيقاف عمليات غيرك إلا كمدير.']] },
+    { id: '6.2', t: 'الذاكرة والحِمل والعمل في الخلفية', min: 8, intro: 'أوامر الفحص السريع التي تفتح بها أي تشخيص، ثم كيف تشغّل أمراً طويلاً دون أن يحجز التيرمنال.', tasks: [
+      T('`uptime` تعرض مدة التشغيل ومتوسط الحِمل. قارن الحِمل بعدد الأنوية من `nproc`.', 'اعرض مدة تشغيل الجهاز وحِمله.', 'uptime', 'uptime', C => C.ran('uptime')),
+      T('العمود المهم في `free` هو available، وليس free. لينكس يستخدم الذاكرة الفارغة للتخزين المؤقت.', 'اعرض الذاكرة بصيغة مقروءة.', 'free -h', 'free -h', C => C.ran('free', /-\w*[hm]/)),
+      T('إضافة `&` في نهاية الأمر تشغّله في الخلفية.', 'شغّل `sleep 500` في الخلفية.', 'sleep 500 &', 'sleep 500 &', C => C.m().procs.some(p => /sleep 500/.test(p.cmd))),
+      T('`jobs` تعرض ما يعمل في الخلفية من هذا التيرمنال.', 'اعرض مهام الخلفية.', 'jobs', 'jobs', C => C.ran('jobs')),
+      T('`%1` تشير إلى المهمة رقم 1.', 'أوقف المهمة رقم 1.', 'kill %1', 'kill %1', C => !C.m().procs.some(p => /sleep 500/.test(p.cmd)))],
+      quiz: [['`free -h` تعرض free قليلاً و available كبيراً. هل هناك مشكلة؟', ['لا، المتاح كافٍ', 'نعم، أعد التشغيل', 'نعم، اشترِ ذاكرة', 'القرص ممتلئ'], 0, 'انظر إلى available.'], ['جهاز بنواتين وحِمل 8.0 يعني', ['ضغط أعلى من قدرته', 'وضع طبيعي', 'الجهاز خامل', 'خطأ في القراءة'], 0, 'الحِمل المريح لا يزيد كثيراً عن عدد الأنوية.']] },
+    { id: '6.3', t: 'مساحة القرص', min: 9, intro: 'القرص الممتلئ يوقف الخدمات فجأة، وهو عطل شائع. الطريقة ثابتة: `df` لتعرف هل امتلأ، ثم `du` لتعرف أين.',
+      setup: L => { L.dir('/var/log/myapp', 'root'); L.file('/var/log/myapp/debug.log.1', 'old\n', 'root').sz = 19e9; L.file('/var/log/myapp/app.log', 'running\n', 'root'); L.file('/home/student/Downloads/ubuntu.iso', '\x00').sz = 5.8e9; },
+      tasks: [
+        T('ابحث عن السطر الذي في آخره `/` وعن Use%.', 'اعرض مساحة الأقراص بصيغة مقروءة.', 'df -h', 'df -h', C => C.ran('df', /h/)),
+        T('`du -sh` تعطي حجم مجلد كامل في سطر.', 'ما حجم مجلد `~/Downloads`؟', 'du -sh ~/Downloads', 'du -sh ~/Downloads', C => C.ran('du', /Downloads/)),
+        T('قارن بين مجلدات المستوى الواحد ورتّبها. `sort -h` تفهم K و M و G.', 'أي مجلد أكبر داخل `/var`؟ `sudo du -h -d 1 /var | sort -h`', 'الأكبر سيظهر قبل السطر الأخير.', 'sudo du -h -d 1 /var | sort -h', C => C.any('du', /\/var/)),
+        T('انزل مستوى بعد مستوى حتى تصل إلى الملف نفسه.', 'أوجد الملف الأكبر من 1 جيجا داخل `/var/log`.', 'sudo find /var/log -size +1G', 'sudo find /var/log -size +1G', C => C.out(/debug\.log\.1/)),
+        T('الملف `debug.log.1` نسخة قديمة، لذلك حذفه آمن. لا تحذف سجلاً يكتب فيه برنامج الآن.', 'احذف `/var/log/myapp/debug.log.1` وأبقِ `app.log`.', 'sudo rm /var/log/myapp/debug.log.1', 'sudo rm /var/log/myapp/debug.log.1', C => !C.n('/var/log/myapp/debug.log.1') && C.n('/var/log/myapp/app.log')),
+        T('التأكد بعد الإصلاح جزء من الإصلاح.', 'تأكد أن المساحة تحررت.', 'df -h', 'df -h', C => C.ran('df'))],
+      quiz: [['ما الفرق بين df و du؟', ['df للقرص كله، و du للمجلدات', 'العكس', 'لا فرق', 'df للذاكرة'], 0, 'ابدأ بـ df ثم انتقل إلى du.'], ['`No space left on device`. ما أول أمر؟', ['df -h', 'reboot', 'rm -rf /var', 'apt update'], 0, 'شخّص قبل أن تحذف.']] },
+  ],
+  exam: {
+    q: [['أي أمر يوقف عملية بالقوة؟', ['kill -9 PID', 'kill PID', 'stop PID', 'end PID'], 0, 'الإشارة 9 هي KILL.'], ['ما الذي يعرض أعلى العمليات مباشرة؟', ['top', 'df', 'free', 'ls'], 0, 'top يتحدث باستمرار.'], ['في `free -h`، إلى أي عمود تنظر؟', ['available', 'free', 'shared', 'total'], 0, 'المتاح فعلاً للبرامج.'], ['لمعرفة أي مجلد يملأ `/var`', ['du -h -d 1 /var', 'df /var', 'free /var', 'ls /var'], 0, 'du تحسب أحجام المجلدات.']],
+    setup: L => { addProc(L.m(), { pid: 5120, user: 'student', cmd: 'node /opt/miner.js', cpu: 99, mem: 12, tty: '?' }); L.file('/home/student/.cache/old/video-cache.bin', '\x00').sz = 9e9; },
+    tasks: [X('أوقف العملية التي تستهلك أعلى نسبة من المعالج', 'ps aux --sort=-%cpu | head -n 2\nkill 5120', C => !C.m().procs.some(p => p.pid === 5120)), X('شغّل `sleep 900` في الخلفية', 'sleep 900 &', C => C.m().procs.some(p => /sleep 900/.test(p.cmd))), X('أوجد في مجلدك `~` ملفاً أكبر من 5 جيجا واحذفه', 'find ~ -size +5G\nrm ~/.cache/old/video-cache.bin', C => !C.n('/home/student/.cache/old/video-cache.bin')), X('اعرض نسبة امتلاء القرص بصيغة مقروءة', 'df -h', C => C.ran('df', /h/))],
+  },
+});
+
+STAGES.push({
+  id: 's7', n: 'الخدمات والسجلات', goal: 'تشغّل الخدمات، وتقرأ سبب فشلها، وتعدّل إعداداتها بأمان', win: 'عندما تتعطل خدمة، ابدأ بالسجل قبل أي تخمين.',
+  setup: L => { L.m().fresh = true; },
+  lessons: [
+    { id: '7.1', t: 'التحكم في الخدمات: systemctl', min: 8, intro: 'الخدمة برنامج يعمل في الخلفية، مثل خادم الويب. سنستخدم nginx مثالاً. تذكّر سؤالين منفصلين: هل تعمل الآن (active)؟ وهل تعمل بعد إعادة التشغيل (enabled)؟', map: [['services.msc', 'systemctl'], ['net start', 'systemctl start'], ['Startup: Automatic', 'systemctl enable']],
+      tasks: [
+        T('تثبيت nginx في Ubuntu يشغّله تلقائياً.', 'ثبّت `nginx`.', 'sudo apt install -y nginx', 'sudo apt install -y nginx', C => C.m().svcs.nginx),
+        T('ابحث عن السطر Active وعن كلمة enabled.', 'اعرض حالة nginx.', 'systemctl status nginx', 'systemctl status nginx', C => C.any('systemctl', /status nginx/)),
+        T('`curl` تطلب الصفحة كما يفعل المتصفح.', 'تأكد أن الموقع يرد: `curl http://localhost`', 'curl http://localhost', 'curl http://localhost', C => C.ran('curl', /localhost|127/)),
+        T('الإيقاف يؤثر في الآن فقط.', 'أوقف nginx، ثم جرّب curl مرة أخرى لترى الفرق.', 'sudo systemctl stop nginx ثم curl http://localhost', 'sudo systemctl stop nginx\ncurl http://localhost', C => C.out(/Couldn't connect/)),
+        T('التشغيل من جديد.', 'شغّل nginx.', 'sudo systemctl start nginx', 'sudo systemctl start nginx', C => C.m().svcs.nginx.st === 'active'),
+        T('خدمة تعمل الآن لكنها ليست enabled ستختفي بعد أول إعادة تشغيل. فخ مشهور.', 'عطّل التشغيل التلقائي ثم أعد تفعيله، ولاحظ الرسالتين.', 'sudo systemctl disable nginx ثم sudo systemctl enable nginx', 'sudo systemctl disable nginx\nsudo systemctl enable nginx', C => C.ran('systemctl', /disable/) && C.m().svcs.nginx.en)],
+      quiz: [['الخدمة تعمل اليوم لكنها لم تعمل بعد إعادة تشغيل السيرفر', ['لم تكن enabled', 'لم تكن active', 'القرص ممتلئ', 'المنفذ خطأ'], 0, 'enable تجعلها تبدأ مع النظام.'], ['ما الفرق بين restart و reload؟', ['reload يعيد قراءة الإعدادات بدون توقف', 'لا فرق', 'restart أخف', 'reload يحذف السجل'], 0, 'reload أفضل للخدمات التي تعمل أمام العملاء.']] },
+    { id: '7.2', t: 'لماذا فشلت؟ قراءة السجلات', min: 9, intro: 'لدينا خدمة اسمها `report-app` لا تعمل. لا تخمّن: اسأل systemctl ثم journalctl، واقرأ الرسالة، وأصلح ما تقوله بالضبط.',
+      setup: L => { L.file('/opt/report/run.sh', '#!/bin/bash\necho running\n', 'root', 0o644); L.m().svcs['report-app'] = { d: 'Daily report application', user: 'student', cmd: '/bin/bash /opt/report/run.sh', exec: '/opt/report/run.sh', need: [{ p: '/opt/report/run.sh', x: 1 }], st: 'inactive', en: true }; svcStart(L.m(), 'report-app'); },
+      tasks: [
+        T('`--failed` تعرض الخدمات الفاشلة فقط. بداية ممتازة على أي سيرفر.', 'اعرض الخدمات الفاشلة.', 'systemctl --failed', 'systemctl --failed', C => C.ran('systemctl', /failed/)),
+        T('حالة الخدمة تعرض آخر أسطر السجل أيضاً.', 'اعرض حالة `report-app`.', 'systemctl status report-app', 'systemctl status report-app', C => C.any('systemctl', /status report-app/)),
+        T('`journalctl -u خدمة` تعرض سجل خدمة واحدة. و`-n 20` آخر 20 سطراً.', 'اعرض آخر 20 سطراً من سجل `report-app`. ابحث عن السبب.', 'journalctl -u report-app -n 20', 'journalctl -u report-app -n 20', C => C.ran('journalctl', /report-app/)),
+        T('الرسالة: Failed to execute ... Permission denied. تعلمت حلها في مرحلة الصلاحيات.', 'أصلح السبب ثم شغّل الخدمة.', 'sudo chmod +x /opt/report/run.sh ثم sudo systemctl start report-app', 'sudo chmod +x /opt/report/run.sh\nsudo systemctl start report-app', C => C.m().svcs['report-app'].st === 'active'),
+        T('`-p err` تعرض الأخطاء فقط من كل النظام.', 'اعرض أخطاء النظام كلها.', 'journalctl -p err', 'journalctl -p err', C => C.ran('journalctl', /-p ?(err|3)/)),
+        T('ويمكن التصفية بالوقت.', 'اعرض سجلات آخر ساعة: `journalctl --since "1 hour ago"`', 'علامات التنصيص ضرورية لوجود المسافات.', 'journalctl --since "1 hour ago"', C => C.ran('journalctl', /--since/))],
+      quiz: [['الخدمة failed. ما ترتيب التشخيص؟', ['status ثم journalctl -u ثم إصلاح السبب', 'إعادة تشغيل السيرفر أولاً', 'إعادة تثبيت الخدمة', 'chmod 777'], 0, 'السجل يحدد السبب.'], ['لمتابعة سجل خدمة مباشرة', ['journalctl -u nginx -f', 'journalctl -l', 'cat nginx', 'systemctl log'], 0, 'f من follow.']] },
+    { id: '7.3', t: 'تعديل إعدادات خدمة بأمان', min: 10, intro: 'خمس خطوات لتعديل أي إعداد: <b>انسخ</b> ثم <b>عدّل</b> ثم <b>افحص</b> ثم <b>أعد التحميل</b> ثم <b>تأكد</b>. اجعلها عادة.',
+      setup: L => installPkg(L.m(), 'nginx'),
+      tasks: [
+        T('الخطوة 1: انسخ. إعدادات الموقع في `/etc/nginx/sites-available/default`.', 'أنشئ نسخة منه باسم `default.bak` في المجلد نفسه.', 'sudo cp /etc/nginx/sites-available/default /etc/nginx/sites-available/default.bak', 'sudo cp /etc/nginx/sites-available/default /etc/nginx/sites-available/default.bak', C => C.n('/etc/nginx/sites-available/default.bak')),
+        T('الخطوة 2: عدّل. سطر `listen 80;` يحدد المنفذ. كل سطر إعداد ينتهي بفاصلة منقوطة.', 'غيّر المنفذ من 80 إلى 8080 بـ nano.', 'sudo nano /etc/nginx/sites-available/default', 'sudo nano /etc/nginx/sites-available/default', C => /listen\s+8080\s*;/.test(C.t('/etc/nginx/sites-available/default') || ''), { ed: s => s.replace('80;', '8080;') }),
+        T('الخطوة 3: افحص. `nginx -t` تكتشف الخطأ قبل أن يتوقف الموقع.', 'افحص الإعدادات.', 'sudo nginx -t', 'sudo nginx -t', C => C.ran('nginx', /-t/)),
+        T('الخطوتان 4 و 5: أعد التحميل ثم تأكد.', 'أعد تحميل nginx ثم اطلب `http://localhost:8080`.', 'sudo systemctl reload nginx ثم curl http://localhost:8080', 'sudo systemctl reload nginx\ncurl http://localhost:8080', C => C.ran('systemctl', /re(load|start) nginx/) && C.ran('curl', /8080/)),
+        T('الآن اكسره عمداً لترى أن الفحص يحميك: احذف الفاصلة المنقوطة بعد 8080، واحفظ.', 'عدّل الملف واحذف `;` من سطر listen، ثم نفّذ `sudo nginx -t` واقرأ رقم السطر.', 'بعد الحفظ: sudo nginx -t', 'sudo nano /etc/nginx/sites-available/default\nsudo nginx -t', C => C.out(/\[emerg\]/), { ed: s => s.replace('8080;', '8080') }),
+        T('التراجع: النسخة الاحتياطية تعيدك فوراً.', 'استرجع الملف من `default.bak`، وافحص، ثم أعد تشغيل nginx.', 'sudo cp default.bak فوق default (بالمسار الكامل)، ثم nginx -t، ثم systemctl restart nginx', 'sudo cp /etc/nginx/sites-available/default.bak /etc/nginx/sites-available/default\nsudo nginx -t\nsudo systemctl restart nginx', C => /listen\s+80;/.test(C.t('/etc/nginx/sites-available/default')) && C.ran('nginx', /-t/) && C.m().svcs.nginx.st === 'active' && C.ran('systemctl', /re(start|load)/))],
+      quiz: [['عدّلت إعدادات nginx. ماذا قبل reload؟', ['nginx -t', 'reboot', 'chmod', 'apt upgrade'], 0, 'افحص قبل أن تطبق.'], ['السجل يقول: invalid number of arguments ... default:3', ['انظر إلى السطر 3 أو الذي قبله، غالباً فاصلة منقوطة ناقصة', 'أعد التثبيت', 'المنفذ مشغول', 'الذاكرة ممتلئة'], 0, 'رقم السطر يدلك على المكان.']] },
+  ],
+  exam: {
+    q: [['`systemctl enable --now nginx`', ['تشغّله الآن ومع كل إقلاع', 'تشغّله الآن فقط', 'عند الإقلاع فقط', 'تعيد تثبيته'], 0, 'تجمع start و enable.'], ['أين أخطاء خدمة ssh؟', ['journalctl -u ssh', 'cat /home/ssh', 'ls -u ssh', 'df ssh'], 0, 'u من unit.'], ['ما أول خطوة قبل تعديل ملف في /etc؟', ['نسخة احتياطية', 'إعادة تشغيل', 'chmod 777', 'حذف القديم'], 0, 'للتراجع بسرعة.'], ['حالة `inactive (dead)` و `enabled` تعني', ['متوقفة الآن وستعمل بعد الإقلاع', 'محذوفة', 'فاشلة', 'تعمل'], 0, 'active و enabled سؤالان منفصلان.']],
+    setup: L => { installPkg(L.m(), 'nginx'); const m = L.m(); svcStop(m, 'nginx'); m.svcs.nginx.en = false; const n = L.node('/etc/nginx/sites-available/default'); n.d = n.d.replace('server_name _;', 'server_name _'); },
+    tasks: [X('nginx متوقف ولن يعمل. افحص إعداداته واعرض الخطأ', 'sudo nginx -t', C => C.out(/\[emerg\]/)), X('أصلح ملف الإعداد (الخطأ الذي ظهر لك)', 'sudo nano /etc/nginx/sites-available/default', C => !cfgErr.nginx(C.m()), { ed: s => s.replace('server_name _', 'server_name _;') }), X('شغّل nginx واجعله يعمل مع الإقلاع', 'sudo systemctl enable --now nginx', C => C.m().svcs.nginx.st === 'active' && C.m().svcs.nginx.en), X('اعرض سجل خدمة nginx', 'journalctl -u nginx', C => C.ran('journalctl', /nginx/))],
+  },
+});
