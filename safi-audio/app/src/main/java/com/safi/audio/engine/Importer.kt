@@ -124,7 +124,8 @@ class Importer(private val context: Context) {
             val f = ex.getTrackFormat(track); val mime = f.getString(MediaFormat.KEY_MIME)!!
             val total = if (f.containsKey(MediaFormat.KEY_DURATION)) f.getLong(MediaFormat.KEY_DURATION) else 0L
             val srcRate0 = f.getInteger(MediaFormat.KEY_SAMPLE_RATE); val srcCh0 = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-            f.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
+            // Android 8's codec layer crashes the process when asked to convert to float, so older systems keep their native 16 bit.
+            if (Build.VERSION.SDK_INT >= 29) f.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
             val name = MediaCodecList(MediaCodecList.REGULAR_CODECS).findDecoderForFormat(MediaFormat.createAudioFormat(mime, srcRate0, srcCh0)) ?: throw unsupported()
             val c = MediaCodec.createByCodecName(name); codec = c
             c.configure(f, null, null, 0); c.start()
