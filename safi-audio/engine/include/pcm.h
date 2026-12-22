@@ -12,7 +12,7 @@ static_assert(sizeof(PcmHeader) == 64, "header");
 
 class PcmFile {
 public:
-    explicit PcmFile(const std::string& path);
+    explicit PcmFile(const std::string& path, bool trustLength = false);
     ~PcmFile();
     PcmFile(const PcmFile&) = delete;
     int sr() const { return h_.sr; }
@@ -53,6 +53,8 @@ private:
     float mn_ = 1, mx_ = -1;
     int pn_ = 0;
 };
+/** Rebuilds an unfinished store (e.g. the app was killed while recording). Returns recovered frames. */
+int64_t recoverStore(const std::string& in, const std::string& out);
 constexpr int kPeakSpp = 256;
 
 /** Decodes WAV/RF64, FLAC and Ogg Vorbis natively at full bit depth. Returns false if the format is not one of those.

@@ -12,7 +12,7 @@ static ssize_t preadAll(int fd, void* p, size_t n, int64_t off) {
     }
     return (ssize_t)got;
 }
-PcmFile::PcmFile(const std::string& path) {
+PcmFile::PcmFile(const std::string& path, bool trustLength) {
     fd_ = open(path.c_str(), O_RDONLY | O_CLOEXEC);
     if (fd_ < 0) throw std::runtime_error("cannot open audio store");
     struct stat st{};
@@ -22,6 +22,7 @@ PcmFile::PcmFile(const std::string& path) {
         close(fd_);
         throw std::runtime_error("audio store is damaged");
     }
+    if (trustLength) h_.frames = (st.st_size - 64) / (h_.ch * h_.bits / 8);
     if (FILE* f = fopen((path + ".pk").c_str(), "rb")) {
         size_t cols = (size_t)((h_.frames + kPeakSpp - 1) / kPeakSpp);
         std::vector<int16_t> l(cols * 2, 0);
@@ -143,7 +144,9 @@ PcmWriter::PcmWriter(const std::string& path, int srcRate, int srcCh, int bits, 
     if (rate != srcRate) rs_ = std::make_unique<Resampler>(srcRate, rate, ch);
     f_ = fopen(path.c_str(), "wb");
     pk_ = fopen((path + ".pk").c_str(), "wb");
-    PcmHeader blank{};
+    // A valid header with zero frames lets an interrupted recording be recovered from the file length.
+    PcmHeader blank = h_;
+   
     if (!f_ || !pk_ || fwrite(&blank, 64, 1, f_) != 1) throw std::runtime_error("cannot create audio store");
 }
 PcmWriter::~PcmWriter() {
@@ -252,5 +255,15 @@ int64_t PcmWriter::finish() {
     if (!ok) throw std::runtime_error("no space left on device");
     done_ = true;
     return h_.frames;
+}
+int64_t recoverStore(const std::string& in, const std::string& out) {
+    PcmFile f(in, true);
+    PcmWriter w(out, f.sr(), f.channels(), f.bits(), f.sourceBits());
+    Buf b;
+    for (int64_t p = 0; p < f.frames(); p += 65536) {
+        f.read(p, (size_t)std::min<int64_t>(65536, f.frames() - p), b);
+        w.write(b);
+    }
+    return w.finish();
 }
 }  // namespace safi

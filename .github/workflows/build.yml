@@ -2,6 +2,8 @@ name: Build APK
 
 on:
   push:
+    # safi-audio is a separate app with its own workflow; it must not publish a jisr-reading release.
+    paths-ignore: ["safi-audio/**", ".github/workflows/**"]
   workflow_dispatch:
 
 permissions:

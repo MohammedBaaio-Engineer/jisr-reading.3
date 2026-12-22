@@ -1,0 +1,57 @@
+# Quick start
+
+On Home, tap Start a new cleaning and pick a file. Its details appear first; tap Import and analyse.
+
+On Clean, tap Smart automatic cleaning. The app turns on only what the recording needs and plays a 12-second preview.
+
+Switch between Original and Processed while it plays. The change is instant and stays in sync.
+
+If you like the result, tap Apply to file, then export with the button at the top.
+
+# Preview and compare
+
+To preview a certain part, tap the waveform there and then Preview. Changing a setting while a preview is open refreshes it.
+
+Louder always seems better. For a fair comparison, open the playback settings and turn on Loudness-matched comparison.
+
+# Which noise reduction?
+
+AI suits changing noise such as streets, rain and intermittent sounds. It is slower and needs more memory.
+
+Classic noise reduction suits steady noise such as fans, air conditioning and hiss, and is much faster.
+
+Avoid running both at high strength; it weakens speech. Use Compare with classic processing to hear both on your recording.
+
+# Noise profile
+
+On Edit, drag over at least half a second of noise without speech and tap Noise profile. It becomes the reference for classic noise reduction.
+
+# Editing
+
+Drag with one finger to select, drag the edges to adjust, or type start and end times to the millisecond.
+
+Pinch to zoom; scroll with two fingers or the hand button. Tap anywhere to move the playhead.
+
+Trim keeps the selection, Delete removes it, and Split cuts at the playhead.
+
+Merge file appends another recording. Reorder it under Clips.
+
+Every edit is kept in the history and any step can be restored. Original brings back the full recording.
+
+# Export
+
+For archiving and editing use WAV, 48 kHz, 24-bit. For sharing use MP3 at 320 kbps.
+
+The expected size is shown before you choose the folder. Set a permanent folder in Settings.
+
+# Limits
+
+No software can restore words fully covered by noise, or remove strong echo completely.
+
+Two overlapping voices cannot be separated. The app separates speech from noise, not one speaker from another.
+
+Some old video files, such as AVI and WMV, cannot be read by Android. Convert them to MP4 first.
+
+# Privacy
+
+The app does not request internet permission, so recordings cannot leave the device unless you share them. Your original file is never modified.

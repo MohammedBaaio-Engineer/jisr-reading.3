@@ -163,7 +163,7 @@ float estimateT60(const Vec& env, float floorDb, float hopS) {
 
 Vec captureProfile(PcmFile& f, int64_t from, int64_t to) {
     Spectrum s(f.sr());
-    if (to - from < s.n * 2) throw std::runtime_error("selection too short");
+    if (to - from < std::max<int64_t>(s.n * 2, f.sr() / 2)) throw std::runtime_error("selection too short");
     Vec p(s.bins), acc(s.bins, 0.f);
     Buf b;
     int n = 0;

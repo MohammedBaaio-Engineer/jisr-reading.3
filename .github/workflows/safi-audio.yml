@@ -1,0 +1,66 @@
+name: SAFI AUDIO
+
+on:
+  push:
+    paths: ["safi-audio/**", ".github/workflows/safi-audio.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: safi-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: safi-audio
+
+jobs:
+  desktop:
+    name: Engine and app tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+      - run: sudo apt-get install -y ninja-build && tools/host-engine.sh
+      - name: Engine tests
+        run: |
+          printf '%s\n' fft resample denoise levels humeq timeline codecs alignA alignB alignC ai | xargs -P 4 -I{} sh -c './build/host/safi_tests app/src/main/assets/model {} > build/{}.log 2>&1 && echo "{}: $(tail -1 build/{}.log)" || { cat build/{}.log; exit 1; }'
+      - run: ./gradlew :app:testDebugUnitTest -PhostEngine=$PWD/build/host -Proborazzi.test.record=true --console=plain
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screens, path: safi-audio/app/build/shots, if-no-files-found: ignore }
+
+  emulator:
+    name: Android API ${{ matrix.api }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 30, 35]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: "21", cache: gradle }
+      - name: Enable KVM
+        run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease -Pabis=x86_64 --console=plain
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_4
+          ram-size: 4096M
+          heap-size: 512M
+          disk-size: 6G
+          disable-animations: true
+          working-directory: safi-audio
+          script: tools/emulator-tests.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "device-api${{ matrix.api }}", path: safi-audio/build/device, if-no-files-found: ignore }

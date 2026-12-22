@@ -236,7 +236,7 @@ public:
         if (roomy_) {
             auto h = s.begin() + n * 9 / 10;
             std::nth_element(s.begin(), h, s.end());
-            th = std::max(th, *h * 0.05);
+            th = std::max(th, *h * 0.2);
         }
         int64_t act = 0, bad = 0;
         double ni = 0, no = 0;
@@ -337,7 +337,7 @@ RenderReport renderFile(PcmFile& in, const std::string& out, const std::string& 
         rep.retries = attempt;
         rep.amountScale = scale;
         const bool reducing = p.on("ai.on") || p.on("nr.on") || p.on("rv.on");
-        if (guard && attempt < 2 && reducing && rep.speechLossPct > 6) {  // speech is being eaten: back off and redo
+        if (guard && attempt < 2 && reducing && rep.speechLossPct > (an.s.get("t60") > 0.38f ? 12 : 6)) {  // speech is being eaten: back off and redo
             scale *= 0.65f;
             for (auto k :
                  {"ai.amount", "nr.amount", "nr.hiss", "nr.fan", "nr.ac", "nr.static", "rv.amount", "rv.focus"})
