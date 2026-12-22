@@ -231,11 +231,11 @@ static void testDenoise() {
         last = red;
         CHECK(so / si > 0.93, "speech kept %.3f", so / si);
     }
-    Vec prof = captureProfile(*f, (int64_t)(0.7 * sr), (int64_t)(0.88 * sr));
+    Vec prof = captureProfile(*store(noise(1, sr, 0.01f), sr, "pr"), 0, sr / 2);
     CHECK((int)prof.size() == 1025, "profile");
     bool threw = false;
     try {
-        captureProfile(*f, 0, 100);
+        captureProfile(*f, 0, sr / 2 - 1);
     } catch (std::exception&) {
         threw = true;
     }
@@ -368,6 +368,26 @@ static void testTimeline() {
     }
     CHECK(bad, "clip bounds are validated");
 }
+static void testRecovery() {
+    // What a killed process leaves behind: samples on disk, header never finalised.
+    const int sr = 48000;
+    Buf v = noise(1, sr * 3, 0.2f);
+    std::string cut = T + "cut";
+    {
+        PcmWriter w(T + "live", sr, 1, 24, 24);
+        w.write(v);
+        std::ifstream a(T + "live", std::ios::binary);
+        std::ofstream(cut, std::ios::binary) << a.rdbuf();
+    }
+    int64_t n = recoverStore(cut, T + "rec");
+    CHECK(n > sr * 2 && n <= sr * 3, "recovered %lld frames", (long long)n);
+    PcmFile f(T + "rec");
+    Buf y;
+    f.read(0, (size_t)n, y);
+    float d = 0;
+    for (int64_t i = 0; i < n; i++) d = std::max(d, std::fabs(y.ch[0][i] - v.ch[0][i]));
+    CHECK(f.frames() == n && d < 1e-6f, "recovered samples differ by %g", d);
+}
 static void testCodecs() {
     const int sr = 48000;
     Buf v = voice(2, sr * 3 + 77, sr);
@@ -493,6 +513,7 @@ int main(int c, char** v) {
     run("levels", testLevels);
     run("humeq", testHumAndEq);
     run("timeline", testTimeline);
+    run("recovery", testRecovery);
     run("codecs", testCodecs);
     run("alignA", [] {
         testAlignment(48000, 2);
