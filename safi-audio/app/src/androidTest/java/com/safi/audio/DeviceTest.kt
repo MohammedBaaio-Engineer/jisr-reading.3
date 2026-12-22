@@ -86,7 +86,7 @@ class DeviceTest {
     }
 
     @Test fun recordingIsSavedAndRecovered() {
-        inst.uiAutomation.grantRuntimePermission(app.packageName, Manifest.permission.RECORD_AUDIO); Thread.sleep(500)
+        inst.uiAutomation.executeShellCommand("pm grant ${app.packageName} ${Manifest.permission.RECORD_AUDIO}").close(); Thread.sleep(500)
         main { s.message = null; s.close(); s.startRecording(false) }; until("recording", 15) { s.recorder.state.value.frames > 72000 || s.message != null }; assertNull(s.message)
         // The unfinished take is what a killed process would leave behind.
         val cut = File(app.cacheDir, "cut.pcm"); File(app.filesDir, "recording.pcm").copyTo(cut, true); val rec = Native.recoverStore(cut.path, File(app.cacheDir, "rec.pcm").path); log("recovered $rec frames"); assertTrue(rec > 24000)
