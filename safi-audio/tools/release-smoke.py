@@ -16,11 +16,17 @@ def wait(text, sec=60, scroll=False):
         if p: return p
         if not adb("shell", "pidof", "com.safi.audio").strip(): sys.exit(f"app is not running while waiting for {text}\n" + adb("logcat", "-d", "-b", "crash").decode()[-4000:])
         time.sleep(1)
-    shot("failed"); sys.exit(f"not found: {text}")
+    x = ui(); shot("failed")
+    sys.exit(f"not found: {text}\non screen: {sorted(set(re.findall(r'(?:package|text)="([^"]+)"', x)))}\nfocus: " + "\n".join(l.strip() for l in adb("shell", "dumpsys", "window").decode().splitlines() if "mCurrentFocus" in l or "mFocusedApp" in l)
+             + "\n" + "\n".join(l for l in adb("logcat", "-d").decode("utf-8", "replace").splitlines() if "ANR in" in l or "Displayed com.safi" in l or "not responding" in l or "FATAL" in l or "uiautomator" in l.lower())[-3000:])
 def tap(text, sec=60): x, y = wait(text, sec); adb("shell", "input", "tap", str(x), str(y)); print("tapped", text, flush=True); time.sleep(1)
 def shot(n): open(f"{out}/release-{n}.png", "wb").write(adb("exec-out", "screencap", "-p"))
 adb("shell", "pm", "grant", "com.safi.audio", "android.permission.RECORD_AUDIO"); adb("shell", "pm", "grant", "com.safi.audio", "android.permission.POST_NOTIFICATIONS")
 adb("shell", "am", "start", "-W", "-n", "com.safi.audio/.MainActivity")
+wait("تسجيل جديد"); times = []
+for _ in range(5):   # cold starts
+    adb("shell", "am", "force-stop", "com.safi.audio"); r = adb("shell", "am", "start", "-W", "-n", "com.safi.audio/.MainActivity").decode(); times += re.findall(r"TotalTime: (\d+)", r); wait("تسجيل جديد")
+print("cold starts, ms:", *times, flush=True)
 tap("تسجيل جديد"); shot("home"); tap("بدء التسجيل"); time.sleep(6); shot("recording"); tap("إنهاء وحفظ")
 tap("تنقية ذكية تلقائية"); wait("إنهاء المعاينة", 90); shot("preview"); tap("تطبيق على الملف"); tap("متابعة إلى التحرير", 120); wait("اقتصاص"); shot("editor"); tap("تصدير"); wait("اختيار المجلد والحفظ"); shot("export")
 crash = adb("logcat", "-d", "-b", "crash").decode()
