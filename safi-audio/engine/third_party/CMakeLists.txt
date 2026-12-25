@@ -24,6 +24,7 @@ target_link_libraries(mp3lame PRIVATE m)
 # --- Fraunhofer FDK AAC, decoder parts only
 file(GLOB FDK_SRC fdk-aac/*/src/*.cpp)
 add_library(fdkaac STATIC ${FDK_SRC})
+target_include_directories(fdkaac PRIVATE shim)
 foreach(d libAACdec libArithCoding libDRCdec libFDK libMpegTPDec libPCMutils libSACdec libSBRdec libSYS)
   target_include_directories(fdkaac PUBLIC fdk-aac/${d}/include)
 endforeach()
