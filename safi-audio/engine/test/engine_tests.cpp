@@ -5,6 +5,10 @@
 #include <iostream>
 #include <iterator>
 #include <random>
+#include <fstream>
+#define MINIMP3_FLOAT_OUTPUT
+#define MINIMP3_NO_STDIO
+#include "../third_party/minimp3/minimp3_ex.h"
 #include "timeline.h"
 using namespace safi;
 static int fails = 0, checks = 0;
@@ -388,6 +392,59 @@ static void testRecovery() {
     for (int64_t i = 0; i < n; i++) d = std::max(d, std::fabs(y.ch[0][i] - v.ch[0][i]));
     CHECK(f.frames() == n && d < 1e-6f, "recovered samples differ by %g", d);
 }
+/** Pieces decoded at once must equal the file decoded from start to end, sample for sample. */
+static void testMp3() {
+    struct C {
+        int sr, kbps, ch;
+    };
+    for (C c : std::vector<C>{{48000, 320, 2}, {44100, 128, 2}, {22050, 64, 1}, {16000, 32, 1}}) {
+        auto t = std::make_shared<Timeline>(c.sr, c.ch);
+        auto f = store(voice(c.ch, c.sr * 47 + 123, c.sr), c.sr, "m3");
+        t->setAsset(0, f, nullptr);
+        t->setClips({{0, 0, f->frames(), 0, 0, 0}});
+        ExportOptions o;
+        o.format = "mp3";
+        o.sr = c.sr;
+        o.bits = 16;
+        o.kbps = c.kbps;
+        o.ch = c.ch;
+        const std::string p = T + "m.mp3";
+        ExportSource s(t, o, {});
+        const int64_t n = encodeFile(s, o, p, {});
+        mp3dec_ex_t d;
+        std::ifstream in(p, std::ios::binary);
+        std::vector<char> raw((std::istreambuf_iterator<char>(in)), {});
+        CHECK(!mp3dec_ex_open_buf(&d, (const uint8_t*)raw.data(), raw.size(), MP3D_SEEK_TO_SAMPLE), "open");
+        std::vector<float> ref((size_t)(n + 5000) * c.ch);
+        const size_t got = mp3dec_ex_read(&d, ref.data(), ref.size());
+        mp3dec_ex_close(&d);
+        // Frames of the smallest streams have no room for the length tag; those keep the encoder's padding.
+        const int64_t len = (int64_t)got / c.ch;
+        CHECK(c.kbps > 32 ? len == n : len >= n && len < n + 3000, "%d: reference %zu", c.sr, got);
+        for (int threads : {1, 4}) {
+            std::string fm, info;
+            int fd = open(p.c_str(), O_RDONLY);
+            CHECK(decodeMp3(fd, T + "dec", 0, 0, {}, fm, info, threads) && fm == "MP3", "decode");
+            close(fd);
+            PcmFile q(T + "dec");
+            CHECK(q.frames() == len && q.sr() == c.sr, "%d: %lld frames", c.sr, (long long)q.frames());
+            Buf y;
+            q.read(0, (size_t)len, y);
+            float worst = 0;
+            for (int64_t i = 0; i < len; i++)
+                for (int k = 0; k < c.ch; k++) worst = std::max(worst, std::fabs(y.ch[k][i] - clampv(ref[i * c.ch + k], -1.f, 1.f)));
+            CHECK(worst < 1.3e-7f, "%d kHz, %d threads: differs by %g", c.sr / 1000, threads, worst);
+        }
+    }
+    // Neither text nor an AAC stream after an ID3 tag may be mistaken for MP3.
+    for (std::string h : {std::string("ID3\4\0\0\0\0\0\0\xFF\xF1\x50\x80", 14), std::string(300, 'a')}) {
+        std::ofstream(T + "no", std::ios::binary) << h << std::string(4000, 'x');
+        std::string fm, info;
+        int fd = open((T + "no").c_str(), O_RDONLY);
+        CHECK(!decodeNative(fd, T + "dec", 0, 0, {}, fm, info), "not mp3");
+        close(fd);
+    }
+}
 static void testCodecs() {
     const int sr = 48000;
     Buf v = voice(2, sr * 3 + 77, sr);
@@ -419,7 +476,6 @@ static void testCodecs() {
         ExportSource s(t, o, {});
         int64_t n = encodeFile(s, o, p, {});
         CHECK(n == s.total(), "%s frames", c.f);
-        if (!std::strcmp(c.f, "mp3")) continue;
         std::string fm, info;
         int fd = open(p.c_str(), O_RDONLY);
         CHECK(decodeNative(fd, T + "dec", 0, 0, {}, fm, info), "decode %s", c.f);
@@ -436,7 +492,7 @@ static void testCodecs() {
                 e += q * q;
             }
             double snr = powToDb(power(v.ch[0])) - powToDb(e / v.size());
-            CHECK(snr > (c.f[0] == 'o' ? 15 : 95), "%s snr %.1f", c.f, snr);
+            CHECK(snr > (c.f[0] == 'o' ? 15 : c.f[0] == 'm' ? 25 : 95), "%s snr %.1f", c.f, snr);
         }
     }
     Buf hot = sine(1, sr, 1.8f, 440, sr);
@@ -515,6 +571,7 @@ int main(int c, char** v) {
     run("timeline", testTimeline);
     run("recovery", testRecovery);
     run("codecs", testCodecs);
+    run("mp3", testMp3);
     run("alignA", [] {
         testAlignment(48000, 2);
         testAlignment(16000, 1);

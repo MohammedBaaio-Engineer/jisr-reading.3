@@ -47,14 +47,14 @@ private fun Path(studio: Studio, p: Project) {
 fun CleanScreen(studio: Studio, pick: (PickRequest) -> Unit) {
     val p = studio.project
     if (p == null) { NoProject(tr("تنقية الصوت", "Clean audio"), tr("اختر تسجيلا لتحليله، ثم أزل ضوضاءه وصداه واسمع النتيجة قبل حفظها.", "Choose a recording to analyse, then remove noise and echo and hear the result before saving."), studio, pick); return }
-    val job by studio.job.collectAsState(); val pv = studio.preview; val st by studio.player.state.collectAsState(); val pos by studio.player.position.collectAsState()
+    val job by studio.job.collectAsState(); val pv = studio.preview; val st by studio.player.state.collectAsState(); val position = studio.player.position.collectAsState(); val pos = remember(position) { { position.value } }; val scrub = { f: Long, done: Boolean -> if (done || !studio.player.state.value.playing) studio.player.seek(f) }
     val source = pv?.timeline ?: studio.timeline; val available = pv != null || p.processed; val busy = job != null
     var ask by remember { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 840.dp; val compact = maxHeight < 560.dp
         @Composable fun top() {
             ProjectTitle(studio, p); Path(studio, p)
-            Ltr { MiniWave(source, studio.revision, st.processed && available, pos, Modifier.height(if (wide) 150.dp else 96.dp).background(tone.panel), studio.player::seek) }
+            Ltr { MiniWave(source, studio.revision, st.processed && available, pos, Modifier.height(if (wide) 150.dp else 96.dp).background(tone.panel), scrub) }
             Row(Modifier.fillMaxWidth().heightIn(min = 34.dp).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (pv != null) { Text(tr("معاينة ${pv.seconds.roundToInt()} ثانية، تتكرر", "${pv.seconds.roundToInt()} s preview, looping"), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = tone.processed); TextButton({ studio.endPreview(true) }) { Text(tr("إنهاء المعاينة", "Close preview"), color = tone.ink) } }
                 else Text(if (!p.processed) tr("الصوت الأصلي", "Original sound") else if (p.stale) tr("تغيرت الإعدادات بعد آخر معالجة", "Settings changed since the last render") else tr("الملف كامل ومعالج", "Whole file processed"), style = MaterialTheme.typography.labelMedium, color = if (p.processed && p.stale) tone.original else tone.faint)

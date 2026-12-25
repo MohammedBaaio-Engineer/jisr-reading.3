@@ -28,16 +28,16 @@ void RealFft::cfft(cpx* x, bool inv) {
     int len = h_, s = 1;
     const float sg = inv ? 1.0f : -1.0f;
     auto tw = [&](int i) {
-        cpx w = tw_[i % h_];
+        cpx w = tw_[i];
         return inv ? std::conj(w) : w;
     };
     for (int r : factors_) {
         int m = len / r;
         for (int p = 0; p < m; p++) {
             cpx w[5];
-            for (int k = 1; k < r; k++) w[k] = tw((int)((int64_t)p * k * s % h_));
-            const cpx* in = a + s * p;
-            cpx* out = b + s * r * p;
+            for (int k = 1; k < r; k++) w[k] = tw(p * k * s);  // always below h_
+            const cpx* __restrict in = a + s * p;
+            cpx* __restrict out = b + s * r * p;
             const int st = s * m;
             if (r == 2) {
                 for (int q = 0; q < s; q++) {
@@ -75,11 +75,14 @@ void RealFft::cfft(cpx* x, bool inv) {
 void RealFft::forward(const float* in, cpx* out) {
     for (int i = 0; i < h_; i++) buf_[i] = cpx(in[2 * i], in[2 * i + 1]);
     cfft(buf_.data(), false);
-    for (int k = 0; k <= h_; k++) {
-        cpx zk = buf_[k % h_], zc = std::conj(buf_[(h_ - k) % h_]);
+    const cpx *z = buf_.data(), *w = rtw_.data();
+    auto bin = [&](int k, cpx zk, cpx zc) {
         cpx e = 0.5f * (zk + zc), d = 0.5f * (zk - zc);
-        out[k] = e + mul(rtw_[k], cpx(d.imag(), -d.real()));
-    }
+        out[k] = e + mul(w[k], cpx(d.imag(), -d.real()));
+    };
+    bin(0, z[0], std::conj(z[0]));
+    for (int k = 1; k < h_; k++) bin(k, z[k], std::conj(z[h_ - k]));
+    bin(h_, z[0], std::conj(z[0]));
 }
 void RealFft::inverse(const cpx* in, float* out) {
     for (int k = 0; k < h_; k++) {

@@ -65,8 +65,9 @@ class Player(context: Context) {
     fun stop() { pause(); posFlow.value = flow.value.loop?.first ?: 0 }
 
     fun seek(pos: Long) {
-        val p = pos.coerceIn(0, source?.frames ?: 0); posFlow.value = p
-        if (flow.value.playing) seekTo = p
+        val p = pos.coerceIn(0, source?.frames ?: 0)
+        if (flow.value.playing) seekTo = p   // first, so that the player thread no longer reports the old place
+        posFlow.value = p
     }
     fun skip(seconds: Int) { source?.let { seek(posFlow.value + seconds.toLong() * it.rate) } }
     fun setProcessed(v: Boolean) = flow.update { it.copy(processed = v) }

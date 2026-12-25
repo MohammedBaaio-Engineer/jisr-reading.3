@@ -138,13 +138,13 @@ fun ExportPage(studio: Studio) {
 
 @Composable
 fun ComparePage(studio: Studio) {
-    val pair = studio.comparison; val st by studio.player.state.collectAsState(); val pos by studio.player.position.collectAsState()
+    val pair = studio.comparison; val st by studio.player.state.collectAsState(); val position = studio.player.position.collectAsState(); val pos = remember(position) { { position.value } }; val scrub = { f: Long, done: Boolean -> if (done || !studio.player.state.value.playing) studio.player.seek(f) }
     Page(tr("الذكاء الاصطناعي أم التقليدية؟", "AI or classic?"), studio::closeComparison, { if (pair != null) Primary(if (studio.compareAi) tr("اعتماد الذكاء الاصطناعي", "Use AI") else tr("اعتماد المعالجة التقليدية", "Use classic"), studio::adoptComparison, Modifier.fillMaxWidth(), Icons.Rounded.Check) }) {
         if (pair == null) { Text(tr("يجهز المقطع نفسه بالطريقتين…", "Preparing the same passage both ways…"), Modifier.padding(vertical = 24.dp), color = tone.soft); LinearProgressIndicator(Modifier.fillMaxWidth(), color = tone.processed, trackColor = tone.line); return@Page }
         val now = if (studio.compareAi) pair.second else pair.first
         Text(tr("المقطع نفسه بالموضع نفسه. بدّل أثناء التشغيل واسمع الفرق.", "The same passage at the same position. Switch while it plays."), Modifier.padding(vertical = 16.dp), color = tone.soft)
         Choices(listOf(true to tr("الذكاء الاصطناعي", "AI"), false to tr("التقليدية", "Classic")), studio.compareAi, studio::chooseComparison)
-        Ltr { MiniWave(now.timeline, 0, st.processed, pos, Modifier.padding(top = 16.dp).height(110.dp).background(tone.panel), studio.player::seek) }
+        Ltr { MiniWave(now.timeline, 0, st.processed, pos, Modifier.padding(top = 16.dp).height(110.dp).background(tone.panel), scrub) }
         AbSwitch(st.processed, true, studio.player::setProcessed, Modifier.fillMaxWidth().padding(top = 14.dp)); Secondary(if (st.playing) tr("إيقاف مؤقت", "Pause") else tr("تشغيل", "Play"), studio.player::toggle, Modifier.fillMaxWidth().padding(top = 10.dp), if (st.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow)
         Heading(tr("انخفاض ضوضاء الخلفية", "Background noise drop")); Fact(tr("الذكاء الاصطناعي", "AI"), "${number(pair.second.report["noiseDrop"] ?: 0f, 1)} dB"); Rule(); Fact(tr("التقليدية", "Classic"), "${number(pair.first.report["noiseDrop"] ?: 0f, 1)} dB")
         Text(tr("الرقم الأكبر لا يعني دائما صوتا أفضل. احكم بأذنك على طبيعية الكلام.", "A bigger number is not always a better sound. Judge how natural the speech is."), Modifier.padding(top = 10.dp), style = MaterialTheme.typography.bodySmall, color = tone.faint)

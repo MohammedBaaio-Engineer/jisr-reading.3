@@ -99,6 +99,35 @@ class StudioTest {
         import(wav("ثان.wav", 5.0, 2, 44100), true); assertEquals(2, s.project!!.assets.size); assertEquals(n + 5 * 48000, s.timeline!!.frames, 4); assertEquals(1, s.project!!.channels)
     }
 
+    /** Waveform editor of a 14 s recording, its playhead at 7 s; density 3, so 1 dp is 3 px. */
+    private fun editor(sel: LongRange?): SemanticsNodeInteraction { import(wav()); s.message = null; s.tab = Tab.Edit; s.select(sel); s.player.seek(48000L * 7); ui.waitForIdle(); return ui.onNodeWithContentDescription("محرر الموجة الصوتية") }
+    private fun SemanticsNodeInteraction.drag(x: Float, y: Float, by: Float, steps: Int = 12) { performTouchInput { down(androidx.compose.ui.geometry.Offset(x, y)); repeat(steps) { moveBy(androidx.compose.ui.geometry.Offset(by / steps, 0f)) }; up() }; ui.waitForIdle() }
+
+    @Test fun `the playhead follows the finger and leaves the selection alone`() {
+        val sel = 48000L * 7 until 48000L * 10; val e = editor(sel); val b = e.fetchSemanticsNode().size; val perPx = s.timeline!!.frames.toFloat() / b.width; val head = 48000 * 7 / perPx; val tol = 48000 * 0.03f
+        // It stands exactly on the start of the selection: by the knob, and by the line 15 dp beside it.
+        e.drag(head + 10, 60f, 200f); assertEquals(48000 * 7 + 200 * perPx, s.player.position.value.toFloat(), tol); assertEquals(sel, s.selection); shot("06d-playhead")
+        s.player.seek(48000L * 7); e.drag(head - 45, b.height / 2f, -150f); assertEquals(48000 * 7 - 150 * perPx, s.player.position.value.toFloat(), tol); assertEquals(sel, s.selection)
+        // Anywhere along the ruler, far from it: comes to the finger.
+        e.drag(100f, 40f, 90f); assertEquals(190 * perPx, s.player.position.value.toFloat(), tol); assertEquals(sel, s.selection)
+        // The handle at the bottom moves the boundary and not the playhead.
+        s.player.seek(48000L * 7); e.drag(head - 15, b.height - 40f, -120f); assertEquals(48000L * 7, s.player.position.value); assertEquals(48000 * 7 - 120 * perPx, s.selection!!.first.toFloat(), tol); assertEquals(sel.last, s.selection!!.last)
+        // Elsewhere a drag selects and a tap places the playhead.
+        e.drag(60f, b.height / 2f, 200f); assertEquals(60 * perPx, s.selection!!.first.toFloat(), tol); assertEquals(260 * perPx, s.selection!!.last.toFloat(), tol); assertEquals(48000L * 7, s.player.position.value)
+        e.performTouchInput { click(androidx.compose.ui.geometry.Offset(b.width - 80f, b.height / 2f)) }; ui.waitForIdle(); assertEquals((b.width - 80) * perPx, s.player.position.value.toFloat(), tol); assertNull(s.selection)
+        // The knob stays under the finger at every step, without lag or jumps.
+        s.player.seek(48000L * 7); ui.waitForIdle(); e.performTouchInput { down(androidx.compose.ui.geometry.Offset(head, 60f)); moveBy(androidx.compose.ui.geometry.Offset(30f, 0f)) }; val p0 = s.player.position.value
+        for (i in 1..40) { e.performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(4f, 0f)) }; assertEquals(p0 + i * 4 * perPx, s.player.position.value.toFloat(), 4 * perPx) }; e.performTouchInput { up() }
+        // The strip with the whole file moves it too as long as nothing is zoomed, and so does the waveform while cleaning.
+        s.tab = Tab.Clean; ui.waitForIdle(); val m = ui.onAllNodesWithContentDescription("الموجة الصوتية").onFirst(); val mw = m.fetchSemanticsNode().size.width; m.drag(mw * 0.5f, 60f, mw * 0.25f); assertEquals(s.timeline!!.frames * 0.75f, s.player.position.value.toFloat(), 48000 * 0.1f)
+    }
+
+    @Test fun `at the side the zoomed view scrolls on under a resting finger`() {
+        val e = editor(null); val b = e.fetchSemanticsNode().size; repeat(3) { ui.onNodeWithContentDescription("تكبير").performClick() }; ui.waitForIdle(); val before = s.player.position.value
+        e.performTouchInput { down(androidx.compose.ui.geometry.Offset(b.width / 2f, 40f)); repeat(10) { moveBy(androidx.compose.ui.geometry.Offset((b.width / 2f - 12) / 10, 0f)) } }; val reached = s.player.position.value; assertTrue(reached > before)
+        ui.mainClock.advanceTimeBy(1500); e.performTouchInput { advanceEventTime(1500); up() }; ui.waitForIdle(); assertTrue("$reached -> ${s.player.position.value}", s.player.position.value > reached + 4800)
+    }
+
     @Test fun `cancelling leaves the project as it was`() {
         import(wav(sec = 60.0)); s.enable("nr", true); s.enable("rv", true); s.apply(); until("started") { (s.job.value?.progress ?: 0f) > 0.02f }; s.cancelJob(); until("cancelled") { s.job.value == null }
         assertFalse(s.project!!.processed); assertFalse(s.project!!.pending); assertEquals(listOf<String>(), s.store.dir(s.project!!.id).list()!!.filter { ".p1" in it })

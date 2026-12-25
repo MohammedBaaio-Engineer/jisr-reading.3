@@ -488,7 +488,7 @@ bool decodeNative(int fd, const std::string& out, int rate, int ch, const Progre
         format = "OGG";
         return true;
     }
-    return false;
+    return decodeMp3(fd, out, rate, ch, p, format, info);
 }
 int64_t encodeFile(ExportSource& s, const ExportOptions& o, const std::string& path, const Progress& p) {
     try {

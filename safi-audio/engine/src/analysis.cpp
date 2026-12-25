@@ -1,5 +1,6 @@
 #include "engine.h"
 #include <numeric>
+#include "parallel.h"
 namespace safi {
 float thirdHz(int i) { return 1000.f * std::pow(2.f, (i - 12) / 3.f); }
 
@@ -193,9 +194,14 @@ Analysis analyse(PcmFile& f, const Progress& pr, int64_t from, int64_t to) {
     int64_t nAct = 0;
     LoudnessMeter lm(sr, ch);
     Vec tot, mid, sib, low;
-    Vec p(sp.bins), sm(sp.bins, 0.f);
+    Vec sm(sp.bins, 0.f);
     float runMax = -120;
-    const size_t block = 1 << 16;
+    const size_t block = 1 << 18;
+    Crew crew;
+    std::vector<Spectrum> spectra(crew.size(), sp);
+    std::vector<Vec> ps;
+    std::vector<float> dbs;
+    std::vector<char> active;
     Buf b(ch), r;
     int64_t pos = from;
     std::vector<int> run(ch, 0);
@@ -208,16 +214,12 @@ Analysis analyse(PcmFile& f, const Progress& pr, int64_t from, int64_t to) {
         return std::make_pair(std::max(1, (int)(lo / binHz)), std::min(sp.bins - 1, (int)(hi / binHz)));
     };
     auto bM = band(300, 4000), bS = band(5000, 10000), bL = band(20, 75);
-    auto psum = [&](std::pair<int, int> q) {
+    auto psum = [&](const Vec& p, std::pair<int, int> q) {
         double s = 0;
         for (int k = q.first; k <= q.second; k++) s += p[k];
         return s;
     };
-    while (pos < to) {
-        size_t n = (size_t)std::min<int64_t>(block, to - pos);
-        f.read(pos, n, r);
-        pos += (int64_t)n;
-        lm.add(r);
+    auto clipping = [&] {
         for (int c = 0; c < ch; c++)
             for (float x : r.ch[c]) {
                 dc += x;
@@ -237,30 +239,64 @@ Analysis analyse(PcmFile& f, const Progress& pr, int64_t from, int64_t to) {
                     run[c] = 0;
                 prev[c] = x;
             }
+    };
+    // Whole decibels above -120, clamped to [0, H): a rough logarithm corrected against exact limits.
+    std::vector<float> limit(H + 1);
+    for (int h = 0; h <= H; h++) limit[h] = (float)std::pow(10.0, (h - 120) / 10.0);
+    auto level = [&](float x) {
+        uint32_t u;
+        std::memcpy(&u, &x, 4);
+        const float m = (float)(u & 0x7FFFFF) / 8388608.f, l2 = (float)((int)(u >> 23) - 127) + m * (1.3465f - 0.3465f * m);
+        int h = clampv((int)(l2 * 3.0103f + 120), 0, H - 1);
+        while (h > 0 && x < limit[h]) h--;
+        while (h < H - 1 && x >= limit[h + 1]) h++;
+        return h;
+    };
+    // The spectra of a block are independent of each other, and so are the statistics of different bins.
+    // Everything that depends on order stays in order, so the result is the same on any number of cores.
+    constexpr int kFrames = 16, kBins = 64;
+    while (pos < to) {
+        size_t n = (size_t)std::min<int64_t>(block, to - pos);
+        f.read(pos, n, r);
+        pos += (int64_t)n;
         b.append(r);
-        size_t q = 0;
-        while (b.size() - q >= (size_t)sp.n) {
-            sp.power(b, q, p);
-            q += sp.hop;
+        const int fr = b.size() >= (size_t)sp.n ? (int)((b.size() - sp.n) / sp.hop) + 1 : 0;
+        if ((int)ps.size() < fr) ps.resize(fr, Vec(sp.bins));
+        dbs.resize(fr);
+        active.resize(fr);
+        crew.run(2 + (fr + kFrames - 1) / kFrames, [&](int task, int who) {
+            if (task == 0) return lm.add(r);
+            if (task == 1) return clipping();
+            for (int i = (task - 2) * kFrames; i < std::min(fr, (task - 1) * kFrames); i++)
+                spectra[who].power(b, (size_t)i * sp.hop, ps[i]);
+        });
+        for (int i = 0; i < fr; i++) {
+            const Vec& p = ps[i];
             double t = 0;
             for (int k = 1; k < sp.bins; k++) t += p[k];
-            float db = powToDb(t * norm);
+            float db = dbs[i] = powToDb(t * norm);
             tot.push_back(db);
-            mid.push_back(powToDb(psum(bM) * norm));
-            sib.push_back(powToDb(psum(bS) * norm));
-            low.push_back(powToDb(psum(bL) * norm));
-            for (int k = 0; k < sp.bins; k++) {
-                sm[k] += 0.3f * (p[k] - sm[k]);
-                if (db > -95) hist[(size_t)k * H + clampv((int)(powToDb(sm[k]) + 120), 0, H - 1)]++;
-                sum[k] += p[k];
-            }
+            mid.push_back(powToDb(psum(p, bM) * norm));
+            sib.push_back(powToDb(psum(p, bS) * norm));
+            low.push_back(powToDb(psum(p, bL) * norm));
             runMax = std::max(db, runMax - 0.02f);
-            if (db > runMax - 22) {
-                nAct++;
-                for (int k = 0; k < sp.bins; k++) sumAct[k] += p[k];
-            }
+            active[i] = db > runMax - 22;
+            nAct += active[i];
         }
-        b.dropFront(q);
+        crew.run((sp.bins + kBins - 1) / kBins, [&](int task, int) {
+            const int k0 = task * kBins, k1 = std::min(sp.bins, k0 + kBins);
+            for (int i = 0; i < fr; i++) {
+                const float* p = ps[i].data();
+                for (int k = k0; k < k1; k++) {
+                    sm[k] += 0.3f * (p[k] - sm[k]);
+                    sum[k] += p[k];
+                    if (active[i]) sumAct[k] += p[k];
+                }
+                if (dbs[i] > -95)
+                    for (int k = k0; k < k1; k++) hist[(size_t)k * H + level(sm[k])]++;
+            }
+        });
+        b.dropFront((size_t)fr * sp.hop);
         if (pr && !pr(0.8f * (float)(pos - from) / (to - from))) throw Cancelled();
     }
     // Noise spectrum: low percentile of the smoothed periodogram, bias-corrected to the mean.
@@ -358,14 +394,18 @@ Analysis analyse(PcmFile& f, const Progress& pr, int64_t from, int64_t to) {
         int parts = 5;
         int64_t len = std::min<int64_t>((to - from) / parts, sr * 8);
         int64_t ev = 0, tn = 0;
-        for (int i = 0; i < parts && len > sr / 4; i++) {
-            ClickRepair cr(sr, ch, o);
-            Buf x, y(ch);
-            f.read(from + (to - from - len) * i / std::max(1, parts - 1), (size_t)len, x);
-            cr.process(x, y);
-            cr.flush(y);
-            ev += cr.events();
-            tn += len;
+        if (len > sr / 4) {
+            std::vector<int64_t> found(parts, 0);
+            crew.run(parts, [&](int i, int) {
+                ClickRepair cr(sr, ch, o);
+                Buf x, y(ch);
+                f.read(from + (to - from - len) * i / std::max(1, parts - 1), (size_t)len, x);
+                cr.process(x, y);
+                cr.flush(y);
+                found[i] = cr.events();
+            });
+            for (int64_t e : found) ev += e;
+            tn = len * parts;
         }
         s.set("clicks", tn ? (float)ev * 60 * sr / tn / ch : 0);
     }

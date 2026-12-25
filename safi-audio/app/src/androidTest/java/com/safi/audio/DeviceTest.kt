@@ -52,6 +52,50 @@ class DeviceTest {
         }
     }
 
+    /** Encodes [wav] with a codec of the phone; null when it has none. */
+    private fun encode(wav: File, out: File, mime: String, kbps: Int, container: Int, profile: Int? = null): File? {
+        val pcm = wav.readBytes(); val h = java.nio.ByteBuffer.wrap(pcm).order(java.nio.ByteOrder.LITTLE_ENDIAN); val ch = h.getShort(22).toInt(); val rate = h.getInt(24); var at = 44; val info = MediaCodec.BufferInfo()
+        val enc = try { MediaCodec.createEncoderByType(mime) } catch (e: Exception) { return null }
+        try { enc.configure(MediaFormat.createAudioFormat(mime, rate, ch).apply { setInteger(MediaFormat.KEY_BIT_RATE, kbps * 1000); profile?.let { setInteger(MediaFormat.KEY_AAC_PROFILE, it) } }, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE) } catch (e: Exception) { enc.release(); return null }
+        enc.start(); val mux = MediaMuxer(out.path, container); var track = -1; var fed = false
+        while (true) {
+            if (!fed) { val i = enc.dequeueInputBuffer(0); if (i >= 0) { val b = enc.getInputBuffer(i)!!; val n = minOf(b.capacity() / (2 * ch) * 2 * ch, pcm.size - at); val us = (at - 44L) / (2 * ch) * 1_000_000 / rate; if (n <= 0) { enc.queueInputBuffer(i, 0, 0, us, MediaCodec.BUFFER_FLAG_END_OF_STREAM); fed = true } else { b.put(pcm, at, n); enc.queueInputBuffer(i, 0, n, us, 0); at += n } } }
+            val o = enc.dequeueOutputBuffer(info, 2000)
+            if (o == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { track = mux.addTrack(enc.outputFormat); mux.start() } else if (o >= 0) { if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) mux.writeSampleData(track, enc.getOutputBuffer(o)!!, info); enc.releaseOutputBuffer(o, false); if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break }
+        }
+        mux.stop(); mux.release(); enc.stop(); enc.release(); return out
+    }
+
+    /** What version 1.0.0 did: one access unit in, wait, one out. Only the time matters here. */
+    private fun oneByOne(f: File): Double {
+        val t = System.nanoTime(); val ex = MediaExtractor().apply { setDataSource(f.path); selectTrack(0) }; val fmt = ex.getTrackFormat(0); val c = MediaCodec.createDecoderByType(fmt.getString(MediaFormat.KEY_MIME)!!); c.configure(fmt, null, null, 0); c.start(); val info = MediaCodec.BufferInfo(); var fed = false
+        while (true) {
+            if (!fed) { val i = c.dequeueInputBuffer(5000); if (i >= 0) { val n = ex.readSampleData(c.getInputBuffer(i)!!, 0); if (n < 0) { c.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); fed = true } else { c.queueInputBuffer(i, 0, n, ex.sampleTime, 0); ex.advance() } } }
+            val o = c.dequeueOutputBuffer(info, 5000); if (o >= 0) { c.releaseOutputBuffer(o, false); if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break }
+        }
+        c.stop(); c.release(); ex.release(); return (System.nanoTime() - t) / 1e9
+    }
+
+    /** Long compressed files are decoded in pieces by several codecs; the joints must not be there to hear or measure. */
+    @Test fun piecesDecodedAtOnceEqualTheWhole() {
+        val wav = speechWav(File(app.cacheDir, "par.wav"), 150.0, 48000, 2, noiseDb = -50.0); val lc = MediaCodecInfo.CodecProfileLevel.AACObjectLC; val he = MediaCodecInfo.CodecProfileLevel.AACObjectHE; val mp4 = MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4
+        val files = listOf("aac-lc" to encode(wav, File(app.cacheDir, "lc.m4a"), "audio/mp4a-latm", 128, mp4, lc), "he-aac" to encode(wav, File(app.cacheDir, "he.m4a"), "audio/mp4a-latm", 48, mp4, he),
+            "opus" to if (android.os.Build.VERSION.SDK_INT >= 29) encode(wav, File(app.cacheDir, "o.ogg"), "audio/opus", 64, MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG) else null)
+        assertNotNull(files[0].second)
+        for ((name, f) in files) {
+            if (f == null) { log("pieces: no $name encoder here"); continue }
+            fun run(lanes: Int, to: String): Triple<PcmStore, Double, Int> { val o = File(app.cacheDir, to); java.io.RandomAccessFile(f, "r").use { r -> val d = PlatformDecoder(r.fd, o, 0, 0) { true }; val t = System.nanoTime(); d.decode(lanes); return Triple(PcmStore(o), (System.nanoTime() - t) / 1e9, d.lanesUsed) } }
+            val old = oneByOne(f); val (a, ta, _) = run(1, "one.pcm"); val (b, tb, used) = run(3, "many.pcm")
+            var worst = 0.0; var sum = 0.0; var pow = 0.0; val n = minOf(a.samples, b.samples); for (i in 0 until n) { val x = a.at(i); val e = abs(x - b.at(i)); worst = maxOf(worst, e); sum += e * e; pow += x * x }
+            val snr = 10 * log10(pow / (sum + 1e-12)); log("pieces $name: 150 s one by one %.2f s, queue kept full %.2f s, $used codecs %.2f s; samples ${a.samples} / ${b.samples}, worst difference %.6f, %.0f dB".format(old, ta, tb, worst, snr))
+            assertEquals(name, a.samples, b.samples); assertTrue("$name $snr dB", snr > 40)
+            if (name == "aac-lc") assertEquals("joints not accepted", 3, used)
+        }
+    }
+    /** Samples of an engine store: 64 byte header, 16 or 24 bit. */
+    private class PcmStore(f: File) { private val b = f.readBytes(); private val w = java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN).getInt(16) / 8; val samples = (b.size - 64) / w
+        fun at(i: Int): Double { val p = 64 + i * w; return if (w == 2) ((b[p].toInt() and 255) or (b[p + 1].toInt() shl 8)) / 32768.0 else ((b[p].toInt() and 255) or ((b[p + 1].toInt() and 255) shl 8) or (b[p + 2].toInt() shl 16)) / 8388608.0 } }
+
     @Test fun audioIsExtractedFromVideo() {
         import(speechWav(File(app.cacheDir, "v.wav"), 4.0)); val m4a = export(ExportSpec("m4a", 48000, 16, 128)); val mp4 = File(app.cacheDir, "clip.mp4"); muxVideo(m4a, mp4)
         main { s.message = null; s.pick(Uri.fromFile(mp4)) }; until("probe video") { s.pending != null || s.message != null }; assertNull(s.message); assertTrue(s.pending!!.video); log("video: ${s.pending}"); main { s.dismissImport() }

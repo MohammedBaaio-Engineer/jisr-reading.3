@@ -37,9 +37,11 @@ fun EditorScreen(studio: Studio, pickMerge: () -> Unit, pick: (PickRequest) -> U
     val p = studio.project; val t = studio.timeline
     if (p == null || t == null) { NoProject(tr("تحرير الصوت", "Edit audio"), tr("قص التسجيل، واحذف منه، وادمج مقاطعه بدقة أجزاء الثانية. الملف الأصلي لا يتغير.", "Trim, delete and merge with millisecond precision. The original file never changes."), studio, pick); return }
     LaunchedEffect(p.id) { studio.endPreview(true) }
-    val st by studio.player.state.collectAsState(); val pos by studio.player.position.collectAsState(); val job by studio.job.collectAsState()
+    val st by studio.player.state.collectAsState(); val position = studio.player.position.collectAsState(); val pos = remember(position) { { position.value } }; val job by studio.job.collectAsState()
     val view = remember(p.id) { WaveView() }; var pan by remember { mutableStateOf(false) }; var sheet by remember { mutableStateOf(Sheet.None) }; val sel = studio.selection; val busy = job != null
-    LaunchedEffect(pos, st.playing) { if (st.playing) view.follow(pos) }
+    LaunchedEffect(view, st.playing) { if (st.playing) snapshotFlow { position.value }.collect(view::follow) }
+    // While sound is playing it moves on only when the playhead is let go; otherwise every drag would stutter.
+    val scrub = { f: Long, done: Boolean -> if (done || !studio.player.state.value.playing) studio.player.seek(f) }
     val seams = remember(p.clips) { p.clips.runningFold(0L) { a, c -> a + c.len }.drop(1).dropLast(1) }
     val shown = st.processed && p.processed
 
@@ -54,10 +56,10 @@ fun EditorScreen(studio: Studio, pickMerge: () -> Unit, pick: (PickRequest) -> U
                     }
                 }
                 Ltr {
-                    Overview(t, studio.revision, shown, view, pos, sel, Modifier.height(34.dp).padding(horizontal = 6.dp))
-                    EditWave(t, studio.revision, shown, view, pos, sel, seams, pan, studio::select, studio.player::seek, if (short) Modifier.height(190.dp) else Modifier.weight(1f))
+                    Overview(t, studio.revision, shown, view, pos, sel, scrub, Modifier.height(34.dp).padding(horizontal = 6.dp))
+                    EditWave(t, studio.revision, shown, view, pos, sel, seams, pan, studio::select, scrub, if (short) Modifier.height(190.dp) else Modifier.weight(1f))
                     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconAction(Icons.Rounded.ZoomOut, tr("تصغير", "Zoom out"), { view.zoom(0.5) }); IconAction(Icons.Rounded.ZoomIn, tr("تكبير", "Zoom in"), { view.zoom(2.0, view.x(pos).takeIf { it in 0f..view.width.toFloat() } ?: (view.width / 2f)) })
+                        IconAction(Icons.Rounded.ZoomOut, tr("تصغير", "Zoom out"), { view.zoom(0.5) }); IconAction(Icons.Rounded.ZoomIn, tr("تكبير", "Zoom in"), { view.zoom(2.0, view.x(pos()).takeIf { it in 0f..view.width.toFloat() } ?: (view.width / 2f)) })
                         IconAction(Icons.Rounded.FitScreen, tr("عرض الملف كاملا", "Show the whole file"), view::all); IconAction(Icons.Rounded.CenterFocusStrong, tr("تكبير التحديد", "Zoom to selection"), { sel?.let { view.show(it.first, it.last + 1) } }, enabled = sel != null)
                         Spacer(Modifier.weight(1f))
                         IconAction(Icons.Rounded.PanTool, if (pan) tr("العودة إلى التحديد", "Back to selecting") else tr("تحريك الموجة بإصبع واحد", "Scroll with one finger"), { pan = !pan }, tint = if (pan) tone.processed else tone.soft)
@@ -66,8 +68,8 @@ fun EditorScreen(studio: Studio, pickMerge: () -> Unit, pick: (PickRequest) -> U
                     val fields: List<@Composable (Modifier) -> Unit> = listOf(
                         { m -> TimeField(tr("البداية", "Start"), sel?.first, t.rate, { v -> val e = sel?.let { it.last + 1 }?.takeIf { it > v } ?: t.frames; if (v < e) studio.select(v until e) else studio.say("البداية بعد نهاية الملف", "The start is past the end of the file") }, m) },
                         { m -> TimeField(tr("النهاية", "End"), sel?.let { it.last + 1 }, t.rate, { v -> val s = sel?.first?.takeIf { it < v } ?: 0; if (v > s) studio.select(s until v) }, m) },
-                        { m -> TimeField(tr("المدة", "Duration"), sel?.let { it.last + 1 - it.first }, t.rate, { v -> val s = sel?.first ?: pos; if (v > 0) studio.select(s until s + v) }, m) },
-                        { m -> TimeField(tr("المؤشر", "Playhead"), pos, t.rate, studio.player::seek, m) },
+                        { m -> TimeField(tr("المدة", "Duration"), sel?.let { it.last + 1 - it.first }, t.rate, { v -> val s = sel?.first ?: pos(); if (v > 0) studio.select(s until s + v) }, m) },
+                        { m -> TimeField(tr("المؤشر", "Playhead"), position.value, t.rate, studio.player::seek, m) },
                     )
                     Column(Modifier.padding(horizontal = 12.dp).padding(bottom = 6.dp), Arrangement.spacedBy(8.dp)) { fields.chunked(if (narrow) 2 else 4).forEach { r -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { r.forEach { it(Modifier.weight(1f)) } } } }
                 }
@@ -93,15 +95,16 @@ fun EditorScreen(studio: Studio, pickMerge: () -> Unit, pick: (PickRequest) -> U
     }
 }
 
-/** Whole-file strip with the visible window; drag to move through long recordings. */
+/** Whole-file strip with the visible window; drag to move through long recordings, or to move the playhead when everything is visible. */
 @Composable
-private fun Overview(t: Timeline, revision: Int, processed: Boolean, view: WaveView, pos: Long, sel: LongRange?, modifier: Modifier) = Box(modifier.fillMaxWidth()) {
-    MiniWave(t, revision, processed, 0, Modifier.fillMaxSize()); val c = tone
-    Canvas(Modifier.fillMaxSize().pointerInput(t) { fun go(x: Float) { view.start = x / size.width * t.frames - view.perPx * view.width / 2; view.clamp() }; detectTapGestures { go(it.x) } }.pointerInput(t) { detectHorizontalDragGestures { ch, _ -> ch.consume(); view.start = ch.position.x / size.width * t.frames - view.perPx * view.width / 2; view.clamp() } }) {
+private fun Overview(t: Timeline, revision: Int, processed: Boolean, view: WaveView, pos: () -> Long, sel: LongRange?, scrub: (Long, Boolean) -> Unit, modifier: Modifier) = Box(modifier.fillMaxWidth()) {
+    MiniWave(t, revision, processed, pos, Modifier.fillMaxSize()); val c = tone; var last by remember(t) { mutableLongStateOf(0L) }
+    fun go(x: Float, width: Int, done: Boolean) { last = (x.coerceIn(0f, width.toFloat()) / width * t.frames).toLong(); if (view.whole) scrub(last, done) else { view.start = last - view.perPx * view.width / 2; view.clamp() } }
+    Canvas(Modifier.fillMaxSize().pointerInput(t) { detectTapGestures { go(it.x, size.width, true) } }.pointerInput(t) { detectHorizontalDragGestures(onDragEnd = { if (view.whole) scrub(last, true) }) { ch, _ -> ch.consume(); go(ch.position.x, size.width, false) } }) {
         val k = size.width / t.frames.coerceAtLeast(1); sel?.let { drawRect(c.processed.copy(alpha = 0.3f), Offset(it.first * k, 0f), Size(((it.last - it.first) * k).coerceAtLeast(2f), size.height)) }
         val a = (view.start * k).toFloat(); val w = (view.perPx * view.width * k).toFloat().coerceIn(3f, size.width)
         drawRect(c.ground.copy(alpha = 0.65f), Offset.Zero, Size(a, size.height)); drawRect(c.ground.copy(alpha = 0.65f), Offset(a + w, 0f), Size((size.width - a - w).coerceAtLeast(0f), size.height))
-        drawRect(c.soft, Offset(a, 0f), Size(w, size.height), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx())); drawRect(c.alert, Offset(pos * k, 0f), Size(1.dp.toPx(), size.height))
+        drawRect(c.soft, Offset(a, 0f), Size(w, size.height), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx())); drawRect(c.alert, Offset(pos() * k, 0f), Size(2.dp.toPx(), size.height))
     }
 }
 

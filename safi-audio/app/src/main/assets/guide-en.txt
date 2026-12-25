@@ -30,7 +30,9 @@ On Edit, drag over at least half a second of noise without speech and tap Noise 
 
 Drag with one finger to select, drag the edges to adjust, or type start and end times to the millisecond.
 
-Pinch to zoom; scroll with two fingers or the hand button. Tap anywhere to move the playhead.
+Pinch to zoom; scroll with two fingers or the hand button. Tap anywhere to move the red playhead.
+
+Drag the playhead by its knob or its line, or drag along the time ruler above the waveform. The white handles below the waveform move the start and end of the selection.
 
 Trim keeps the selection, Delete removes it, and Split cuts at the playhead.
 
