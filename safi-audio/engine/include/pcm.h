@@ -57,11 +57,14 @@ private:
 int64_t recoverStore(const std::string& in, const std::string& out);
 constexpr int kPeakSpp = 256;
 
-/** Decodes WAV/RF64, FLAC, Ogg Vorbis and MP3 natively at full bit depth. Returns false if the format is not one of those.
+/** Decodes WAV/RF64, FLAC, Ogg Vorbis, MP3, AAC (MP4, ADTS) and Opus (Ogg, MP4) without the platform. Returns false if the format is not one of those.
  */
 bool decodeNative(int fd, const std::string& out, int rate, int ch, const Progress& p, std::string& format,
                   std::string& info);
 /** MP3 on several cores; the result does not depend on the number of threads (0 = as many as useful). */
 bool decodeMp3(int fd, const std::string& out, int rate, int ch, const Progress& p, std::string& format, std::string& info,
                int threads = 0);
+/** AAC in MP4/M4A/MOV or ADTS and Opus in Ogg or MP4, the same way. False if the file is something else or unusual. */
+bool decodePackets(int fd, const std::string& out, int rate, int ch, const Progress& p, std::string& format,
+                   std::string& info, int threads = 0);
 }  // namespace safi

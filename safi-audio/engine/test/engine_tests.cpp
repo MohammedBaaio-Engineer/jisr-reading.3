@@ -445,6 +445,66 @@ static void testMp3() {
         close(fd);
     }
 }
+/** Sweep 200 Hz to 2 kHz of 23 s made by another encoder: every sample has a known value, also at the joints. */
+static void testPackets() {
+    const std::string dir = std::string(__FILE__).substr(0, std::string(__FILE__).rfind('/')) + "/data/";
+    struct C {
+        const char *f, *format;
+        int lead;
+        float snr;
+    };
+    for (C c : {C{"sweep.m4a", "AAC", 0, 35}, C{"sweep.aac", "AAC", 1024, 35}, C{"sweep.ogg", "Opus", 0, 25}, C{"sweep.opus.mp4", "Opus", 0, 25}}) {
+        Buf one;
+        for (int threads : {1, 4}) {
+            std::string fm, info;
+            int fd = open((dir + c.f).c_str(), O_RDONLY);
+            CHECK(decodePackets(fd, T + "dec", 0, 0, {}, fm, info, threads) && fm == c.format && info == "48000;1;0", "%s %s", c.f, info.c_str());
+            close(fd);
+            PcmFile q(T + "dec");
+            const int64_t n = 23 * 48000;
+            CHECK(q.frames() >= n && q.frames() < n + 2100, "%s: %lld frames", c.f, (long long)q.frames());
+            Buf y;
+            q.read(0, (size_t)q.frames(), y);
+            for (int s = 1; s < 22; s++) {
+                double e = 0;
+                for (int i = 0; i < 48000; i++) {
+                    double t = s + i / 48000.0, d = y.ch[0][(size_t)(s * 48000 + i + c.lead)] - 0.3 * std::sin(2 * kPi * (200 * t + 40 * t * t));
+                    e += d * d / 48000;
+                }
+                float snr = powToDb(0.045) - powToDb(e);
+                CHECK(snr > c.snr, "%s second %d: %.1f dB", c.f, s, snr);
+            }
+            if (threads == 1)
+                one = y;
+            else
+                CHECK(one.ch == y.ch, "%s: depends on threads", c.f);
+        }
+    }
+    // A length no frames exist for must not be believed.
+    ExportOptions o;
+    o.format = "mp3";
+    o.sr = 48000;
+    o.bits = 16;
+    o.kbps = 128;
+    o.ch = 1;
+    auto t = std::make_shared<Timeline>(48000, 1);
+    auto f = store(voice(1, 48000 * 3, 48000), 48000, "ln");
+    t->setAsset(0, f, nullptr);
+    t->setClips({{0, 0, f->frames(), 0, 0, 0}});
+    ExportSource s(t, o, {});
+    encodeFile(s, o, T + "l.mp3", {});
+    int fd = open((T + "l.mp3").c_str(), O_RDWR);
+    char h[400];
+    CHECK(pread64(fd, h, 400, 0) == 400, "read");
+    int at = -1;
+    for (int i = 0; i < 390; i++)
+        if (!std::memcmp(h + i, "Info", 4) || !std::memcmp(h + i, "Xing", 4)) at = i;
+    CHECK(at > 0 && pwrite64(fd, "\x7F", 1, at + 8) == 1, "length tag");
+    std::string fm, info;
+    CHECK(decodeMp3(fd, T + "dec", 0, 0, {}, fm, info), "decode");
+    close(fd);
+    CHECK(PcmFile(T + "dec").frames() < 48000 * 4, "believed a false length");
+}
 static void testCodecs() {
     const int sr = 48000;
     Buf v = voice(2, sr * 3 + 77, sr);
@@ -572,6 +632,7 @@ int main(int c, char** v) {
     run("recovery", testRecovery);
     run("codecs", testCodecs);
     run("mp3", testMp3);
+    run("packets", testPackets);
     run("alignA", [] {
         testAlignment(48000, 2);
         testAlignment(16000, 1);

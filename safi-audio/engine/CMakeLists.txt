@@ -18,7 +18,7 @@ set_source_files_properties(src/mp3.cpp PROPERTIES COMPILE_OPTIONS -Wno-unused-f
 target_compile_options(safi_core PRIVATE -O3 -fno-math-errno -fno-trapping-math -Wall -Wextra -Wno-misleading-indentation -Wno-unused-variable)
 add_library(onnxruntime SHARED IMPORTED)
 set_target_properties(onnxruntime PROPERTIES IMPORTED_LOCATION ${ORT_LIB} IMPORTED_NO_SONAME OFF)
-target_link_libraries(safi_core PUBLIC vorbis flac mp3lame onnxruntime)
+target_link_libraries(safi_core PUBLIC vorbis flac mp3lame fdkaac opus onnxruntime)
 if(ANDROID)
   add_library(safi SHARED jni/safi_jni.cpp)
   target_link_libraries(safi PRIVATE safi_core log)

@@ -28,7 +28,7 @@ jobs:
       - run: sudo apt-get install -y ninja-build && tools/host-engine.sh
       - name: Engine tests
         run: |
-          printf '%s\n' fft resample denoise levels humeq timeline recovery codecs mp3 alignA alignB alignC ai | xargs -P 4 -I{} sh -c './build/host/safi_tests app/src/main/assets/model {} > build/{}.log 2>&1 && echo "{}: $(tail -1 build/{}.log)" || { cat build/{}.log; exit 1; }'
+          printf '%s\n' fft resample denoise levels humeq timeline recovery codecs mp3 packets alignA alignB alignC ai | xargs -P 4 -I{} sh -c './build/host/safi_tests app/src/main/assets/model {} > build/{}.log 2>&1 && echo "{}: $(tail -1 build/{}.log)" || { cat build/{}.log; exit 1; }'
       - run: ./gradlew :app:testDebugUnitTest -PhostEngine=$PWD/build/host -Proborazzi.test.record=true --console=plain
       - uses: actions/upload-artifact@v4
         if: always()

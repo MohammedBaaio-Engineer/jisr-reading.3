@@ -1,8 +1,7 @@
-#include "parallel.h"
+#include "pieces.h"
 #include "pcm.h"
 #include <sys/stat.h>
 #include <unistd.h>
-#include <map>
 #define MINIMP3_FLOAT_OUTPUT
 #define MINIMP3_IMPLEMENTATION
 #define MINIMP3_NO_STDIO
@@ -70,83 +69,26 @@ bool decodeMp3(int fd, const std::string& out, int rate, int ch, const Progress&
     // Seeking to a sample builds the frame index when the file's own header made it unnecessary for the length.
     if (mp3dec_ex_seek(&first.d, (uint64_t)first.d.info.channels) || !first.d.index.num_frames) return false;
     const int sr = first.d.info.hz, c = first.d.info.channels;
-    const int64_t total = (int64_t)(first.d.samples / c), chunk = (int64_t)sr * 10;
+    // The length written in the file is trusted only as far as there are frames for it.
+    const auto& idx = first.d.index;
+    const int64_t there = (int64_t)(idx.frames[idx.num_frames - 1].sample / c) + 1152 - first.d.start_delay / c;
+    const int64_t total = std::min((int64_t)(first.d.samples / c), there), chunk = (int64_t)sr * 10;
     const int jobs = (int)((total + chunk - 1) / chunk);
     if (total <= 0) return false;
-    if (threads <= 0) threads = usefulThreads();
-    threads = std::min(threads, jobs);
     PcmWriter w(out, sr, c, 24, 0, rate, ch);
 
-    std::mutex m;
-    std::condition_variable cv;
-    std::map<int, Vec> ready;
-    int next = 0, written = 0;
-    bool stop = false, bad = false;
-    auto work = [&] {
-        try {
-            Mp3 dec(fd, first);
-            while (true) {
-                int j;
-                {
-                    std::unique_lock<std::mutex> l(m);
-                    cv.wait(l, [&] { return stop || next >= jobs || next < written + threads + 2; });
-                    if (stop || next >= jobs) return;
-                    j = next++;
-                }
-                const int64_t from = j * chunk, n = std::min(chunk, total - from);
-                // Frames too damaged to decode stay silent, so that everything after them keeps its place.
-                Vec x((size_t)(n * c), 0.f);
-                bool ok = mp3dec_ex_seek(&dec.d, (uint64_t)(from * c)) == 0;
-                if (ok) mp3dec_ex_read(&dec.d, x.data(), x.size());
-                ok = ok && dec.d.last_error != MP3D_E_DECODE;
-                std::lock_guard<std::mutex> l(m);
-                if (!ok) bad = stop = true;
-                ready[j] = std::move(x);
-                cv.notify_all();
-            }
-        } catch (...) {
-            std::lock_guard<std::mutex> l(m);
-            bad = stop = true;
-            cv.notify_all();
-        }
+    auto worker = [&] {
+        auto dec = std::make_shared<Mp3>(fd, first);
+        return [&, dec](int j, Vec& x) {
+            const int64_t from = j * chunk, n = std::min(chunk, total - from);
+            // Frames too damaged to decode stay silent, so that everything after them keeps its place.
+            x.assign((size_t)(n * c), 0.f);
+            if (mp3dec_ex_seek(&dec->d, (uint64_t)(from * c))) return false;
+            mp3dec_ex_read(&dec->d, x.data(), x.size());
+            return dec->d.last_error != MP3D_E_DECODE;
+        };
     };
-    struct Pool {
-        std::vector<std::thread> t;
-        std::function<void()> halt;
-        ~Pool() {
-            halt();
-            for (auto& x : t) x.join();
-        }
-    } pool;
-    pool.halt = [&] {
-        std::lock_guard<std::mutex> l(m);
-        stop = true;
-        cv.notify_all();
-    };
-    for (int i = 0; i < threads; i++) pool.t.emplace_back(work);
-    Buf b(c);
-    for (int j = 0; j < jobs; j++) {
-        Vec x;
-        {
-            std::unique_lock<std::mutex> l(m);
-            cv.wait(l, [&] { return bad || ready.count(j); });
-            if (bad) return false;
-            x = std::move(ready[j]);
-            ready.erase(j);
-        }
-        const size_t n = x.size() / c;
-        b.clear();
-        b.resize(n);
-        for (int k = 0; k < c; k++)
-            for (size_t i = 0; i < n; i++) b.ch[k][i] = x[i * c + k];
-        w.write(b);
-        {
-            std::lock_guard<std::mutex> l(m);
-            written = j + 1;
-        }
-        cv.notify_all();
-        if (pr && !pr((float)(j + 1) / jobs)) throw Cancelled();
-    }
+    if (!decodePieces(jobs, threads, c, worker, w, pr)) return false;
     w.finish();
     format = first.d.info.layer == 3 ? "MP3" : "MP2";
     info = std::to_string(sr) + ";" + std::to_string(c) + ";0";

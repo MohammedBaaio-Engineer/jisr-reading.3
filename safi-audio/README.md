@@ -58,11 +58,11 @@ Smart cleaning left an already clean recording practically untouched (PESQ 3.78,
 ## Limits
 
 - Words fully masked by noise cannot be recovered, and overlapping speakers are not separated.
-- AAC, M4A, Opus and video are read by Android's own codecs, several at once for long files (`PlatformDecoder.kt`), so support for unusual files varies by device. AVI and WMV are not readable. AAC and M4A are written by the device's AAC encoder.
+- WAV, FLAC, Ogg, MP3, AAC/M4A, Opus and the AAC or Opus sound of MP4/MOV videos are decoded by the engine itself on several cores. WebM/MKV, AMR and fragmented MP4 fall back to Android's own codecs, which are slow on some phones and vary by device. AVI and WMV are not readable. AAC and M4A are written by the device's AAC encoder.
 - Audio with more than two channels is mixed to stereo on import.
 - The AI model needs about 2 GB of device memory. Older or 32-bit phones may run it slower than real time; the app measures the speed and shows it.
 - "Voice identity" is protected by conservative settings and the speech check above, not by speaker recognition.
 
 ## Licences
 
-Model and libraries, with full texts in [`licences.txt`](app/src/main/assets/licences.txt) (also shown in the app): DeepFilterNet3 (MIT/Apache-2.0), ONNX Runtime (MIT), LAME (LGPL, separate replaceable `libmp3lame.so`, source in `engine/third_party/lame`), libFLAC, libogg and libvorbis (BSD), minimp3 (CC0), IBM Plex Sans Arabic (OFL 1.1), AndroidX, Compose and Kotlin (Apache-2.0).
+Model and libraries, with full texts in [`licences.txt`](app/src/main/assets/licences.txt) (also shown in the app): DeepFilterNet3 (MIT/Apache-2.0), ONNX Runtime (MIT), LAME (LGPL, separate replaceable `libmp3lame.so`, source in `engine/third_party/lame`), libFLAC, libogg and libvorbis (BSD), minimp3 (CC0), Opus (BSD), Fraunhofer FDK AAC decoder (its own licence: free to redistribute with source, no patent licence included), IBM Plex Sans Arabic (OFL 1.1), AndroidX, Compose and Kotlin (Apache-2.0).

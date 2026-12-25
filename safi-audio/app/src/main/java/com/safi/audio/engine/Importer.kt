@@ -91,7 +91,7 @@ class Importer(private val context: Context) {
     }
 
     /**
-     * Decodes [uri] into an internal store. WAV, FLAC, Ogg Vorbis and MP3 go through the bundled decoders at full depth;
+     * Decodes [uri] into an internal store. WAV, FLAC, Ogg, MP3, AAC and Opus, also as the sound of MP4 videos, go through the bundled decoders;
      * everything else, including the audio track of videos, through the platform's codecs.
      */
     fun decode(uri: Uri, out: File, rate: Int, channels: Int, progress: NativeProgress): Imported {

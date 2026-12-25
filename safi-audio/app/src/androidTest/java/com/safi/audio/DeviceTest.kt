@@ -76,20 +76,22 @@ class DeviceTest {
         c.stop(); c.release(); ex.release(); return (System.nanoTime() - t) / 1e9
     }
 
-    /** Long compressed files are decoded in pieces by several codecs; the joints must not be there to hear or measure. */
-    @Test fun piecesDecodedAtOnceEqualTheWhole() {
-        val wav = speechWav(File(app.cacheDir, "par.wav"), 150.0, 48000, 2, noiseDb = -50.0); val lc = MediaCodecInfo.CodecProfileLevel.AACObjectLC; val he = MediaCodecInfo.CodecProfileLevel.AACObjectHE; val mp4 = MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4
+    /** The bundled decoders against the phone's own: the same sound, without the wait. */
+    @Test fun bundledDecodersEqualThePhones() {
+        val wav = speechWav(File(app.cacheDir, "par.wav"), 60.0, 48000, 2, noiseDb = -50.0); val lc = MediaCodecInfo.CodecProfileLevel.AACObjectLC; val he = MediaCodecInfo.CodecProfileLevel.AACObjectHE; val mp4 = MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4
         val files = listOf("aac-lc" to encode(wav, File(app.cacheDir, "lc.m4a"), "audio/mp4a-latm", 128, mp4, lc), "he-aac" to encode(wav, File(app.cacheDir, "he.m4a"), "audio/mp4a-latm", 48, mp4, he),
             "opus" to if (android.os.Build.VERSION.SDK_INT >= 29) encode(wav, File(app.cacheDir, "o.ogg"), "audio/opus", 64, MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG) else null)
         assertNotNull(files[0].second)
         for ((name, f) in files) {
-            if (f == null) { log("pieces: no $name encoder here"); continue }
-            fun run(lanes: Int, to: String): Triple<PcmStore, Double, Int> { val o = File(app.cacheDir, to); java.io.RandomAccessFile(f, "r").use { r -> val d = PlatformDecoder(r.fd, o, 0, 0) { true }; val t = System.nanoTime(); d.decode(lanes); return Triple(PcmStore(o), (System.nanoTime() - t) / 1e9, d.lanesUsed) } }
-            val old = oneByOne(f); val (a, ta, _) = run(1, "one.pcm"); val (b, tb, used) = run(3, "many.pcm")
-            var worst = 0.0; var sum = 0.0; var pow = 0.0; val n = minOf(a.samples, b.samples); for (i in 0 until n) { val x = a.at(i); val e = abs(x - b.at(i)); worst = maxOf(worst, e); sum += e * e; pow += x * x }
-            val snr = 10 * log10(pow / (sum + 1e-12)); log("pieces $name: 150 s one by one %.2f s, queue kept full %.2f s, $used codecs %.2f s; samples ${a.samples} / ${b.samples}, worst difference %.6f, %.0f dB".format(old, ta, tb, worst, snr))
-            assertEquals(name, a.samples, b.samples); assertTrue("$name $snr dB", snr > 40)
-            if (name == "aac-lc") assertEquals("joints not accepted", 3, used)
+            if (f == null) { log("decoders: no $name encoder here"); continue }
+            fun <T> timed(run: (java.io.FileDescriptor, Int) -> T): Pair<T, Double> = android.os.ParcelFileDescriptor.open(f, android.os.ParcelFileDescriptor.MODE_READ_ONLY).use { val t = System.nanoTime(); val r = run(it.fileDescriptor, it.fd); r to (System.nanoTime() - t) / 1e9 }
+            val old = oneByOne(f); val pa = File(app.cacheDir, "phone.pcm"); val pb = File(app.cacheDir, "own.pcm")
+            timed { d, _ -> PlatformDecoder(d, pa, 0, 0) { true }.decode() }; val (r, own) = timed { _, d -> Native.decodeFd(d, pb.path, 0, 0) { true } }; assertNotNull("$name not read by the engine", r)
+            val a = PcmStore(pa); val b = PcmStore(pb); val c = r!!.split(';')[2].toInt(); val at = 48000 * 30
+            fun err(lag: Int, n: Int, step: Int): Double { var e = 0.0; var p = 0.0; for (i in 0 until n step step) { val x = a.at((at + i) * c); val d = x - b.at((at + i + lag) * c); e += d * d; p += x * x }; return 10 * log10(p / (e + 1e-12)) }
+            val lag = (-3000..3000).maxBy { err(it, 9600, 5) }; val snr = err(lag, 48000 * 20, 1)
+            log("decoders $name: $r; 60 s took %.2f s in version 1.0.0's way, %.2f s now; frames ${a.samples / c} / ${b.samples / c}, shift $lag, %.0f dB alike".format(old, own, snr))
+            assertTrue("$name $snr dB", snr > if (name == "he-aac") 15 else 35); assertTrue("$name shift $lag", abs(lag) < 2100); assertTrue("$name took $own s", own < 10); assertEquals(60.0, b.samples / c / 48000.0, 0.1)
         }
     }
     /** Samples of an engine store: 64 byte header, 16 or 24 bit. */
