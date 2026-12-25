@@ -1,0 +1,8 @@
+import sys,json
+from playwright.sync_api import sync_playwright
+f=sys.argv[1] if len(sys.argv)>1 else 'index.html'
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--enable-precise-memory-info','--js-flags=--expose-gc']);pg=b.new_page(viewport={'width':300,'height':140})
+    pg.on('pageerror',lambda e:print('ERR',e.message))
+    pg.goto('file://'+__import__("os").getcwd()+'/'+f);pg.wait_for_timeout(1500)
+    print(pg.evaluate("""()=>{const S=SAHM,o=[];S.G.manual=true;S.G.nofilm=true;S.R.info.autoReset=false;for(const id of['o0','n2','c26','c43','c54','c91','ca5','o14','c89']){const i=S.byId?S.byId(id):0;let t=performance.now();S.load(i);S.reset();S.show('play');const ld=performance.now()-t;S.G.bot=()=>{};const ss=[0,.25,.5,.75].map(k=>{const L=S.LV[i],q=(L.start?.[0]||0)+k*(L.pre||600);return q});let tri=0,calls=0,stp=0,mem=0,mx=0;for(const s of ss){S.place(s,0,3);for(let k=0;k<4;k++){S.step(1/60);S.R.info.reset();S.draw(.016)}tri=Math.max(tri,S.R.info.render.triangles);calls=Math.max(calls,S.R.info.render.calls);const m0=performance.memory.usedJSHeapSize;let a=performance.now();for(let k=0;k<200;k++){const c=performance.now();S.step(1/60);mx=Math.max(mx,performance.now()-c)}stp=Math.max(stp,(performance.now()-a)/200);mem=Math.max(mem,(performance.memory.usedJSHeapSize-m0)/200)}o.push([id,'load',Math.round(ld),'tri',tri,'calls',calls,'step ms',+stp.toFixed(2),'maxstep',+mx.toFixed(1),'B/step',Math.round(mem),'geo',S.R.info.memory.geometries,'progs',S.R.info.programs.length].join(' '))}return o.join('\\n')}"""));b.close()

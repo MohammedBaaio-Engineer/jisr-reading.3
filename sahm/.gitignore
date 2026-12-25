@@ -1,0 +1,9 @@
+node_modules/
+game/index.html
+game/lib.min.js
+game/mapgen.html
+game/src/game.js
+game/src/index.src.html
+__pycache__/
+android/
+*.jks

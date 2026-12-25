@@ -1,0 +1,3 @@
+# usage: run.sh out levels...
+o=$1;shift;A=();B=();i=0;for l in "$@";do if [ $((i%2)) = 0 ];then A+=($l);else B+=($l);fi;i=$((i+1));done
+python3 t2.py ${A[@]} > $o.a 2>&1 & python3 t2.py ${B[@]} > $o.b 2>&1 & wait

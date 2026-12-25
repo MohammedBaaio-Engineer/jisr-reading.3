@@ -1,0 +1,1 @@
+cd "$(dirname "$0")" && python3 p4.py && python3 p6.py && python3 p7.py && python3 p8.py && python3 p9.py && python3 p10.py && python3 p11.py && python3 p12.py && python3 p13.py && python3 p14.py && python3 p15.py && python3 p16.py && python3 p17.py && python3 p18.py && python3 p19.py && python3 p20.py && node --check src/game.js && bash src/build.sh

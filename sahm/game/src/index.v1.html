@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>سهم وسارق الماء</title>
+<meta name="claude:search" content="A 3D platform adventure game in Arabic. The player guides Sahm, a fennec fox, through one long oasis level: running into the screen, jumping pits, smashing jars, a side view town, a flood chase toward the camera and a camel ride. Bright low-poly Libyan desert look with touch controls for a phone in landscape.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f5c66"><meta name="mobile-web-app-capable" content="yes">
+<style>
+@font-face{font-family:Lalezar;src:url(data:font/woff2;base64,@@LAL@@)}
+@font-face{font-family:Tajawal;font-weight:700;src:url(data:font/woff2;base64,@@TAJ@@);unicode-range:U+0600-06FF,U+200C-200E,U+2010-2011}
+@font-face{font-family:Tajawal;font-weight:700;src:url(data:font/woff2;base64,@@TAL@@);unicode-range:U+0000-00FF}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0f5c66;touch-action:none;overscroll-behavior:none}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;font:700 calc(17px*var(--u,1))/1.5 Tajawal,sans-serif;color:#fff6e0;--teal:#0f5c66;--red:#d23b34;--gold:#ffd05c}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}[hidden]{display:none!important}
+h1,h2,.big{font-family:Lalezar,Tajawal,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button{font:400 calc(23px*var(--u))/1 Lalezar,Tajawal,sans-serif;color:#fff6e0;background:var(--red);border:0;border-radius:calc(16px*var(--u));padding:calc(13px*var(--u)) calc(30px*var(--u)) calc(15px*var(--u));box-shadow:0 calc(5px*var(--u)) 0 #8b1f1e;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #8b1f1e}button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}button.b2{background:var(--teal);box-shadow:0 calc(5px*var(--u)) 0 #083b43}
+</style></head><body><div id="stage"><canvas id="c"></canvas>
+<style>
+#hud{position:absolute;inset:0;pointer-events:none}
+.st{position:absolute;top:calc(12px*var(--u));display:flex;gap:calc(18px*var(--u));align-items:center;font:400 calc(25px*var(--u))/1 Lalezar,Tajawal;text-shadow:0 2px 0 #5a2c14,0 0 7px #5a2c1499;direction:ltr}
+.st span{display:flex;gap:calc(6px*var(--u));align-items:center}.st b{font:700 1em Tajawal}.st svg{width:calc(31px*var(--u));height:calc(31px*var(--u));filter:drop-shadow(0 2px 0 #5a2c1488)}
+#hl{left:calc(20px*var(--u))}#hr{right:calc(20px*var(--u))}#bp{pointer-events:auto;padding:0;width:calc(46px*var(--u));height:calc(46px*var(--u));min-width:44px;min-height:44px;border-radius:50%;background:#0f5c66cc;box-shadow:none;display:grid;place-items:center}
+#bar{position:absolute;top:calc(22px*var(--u));left:50%;width:24%;transform:translateX(-50%);height:calc(9px*var(--u));background:#5a2c1488;border-radius:9px;overflow:hidden;direction:ltr}#pg{height:100%;width:0;background:var(--gold);border-radius:9px}
+#hint{position:absolute;top:calc(58px*var(--u));left:50%;transform:translate(-50%,-14px);opacity:0;transition:.25s;background:#0f5c66e6;padding:calc(7px*var(--u)) calc(20px*var(--u));border-radius:99px;white-space:nowrap}#hint.on{opacity:1;transform:translate(-50%,0)}
+#zone{position:absolute;left:0;top:18%;width:48%;bottom:0;touch-action:none}
+#stick{position:absolute;pointer-events:none;left:calc(98px*var(--u));bottom:calc(92px*var(--u));width:0;height:0;opacity:.62}#stick.on{opacity:1}
+#stick::before{content:"";position:absolute;width:124px;height:124px;left:-62px;top:-62px;border-radius:50%;background:#0f5c6655;border:3px solid #fff6e0aa}
+#knob{position:absolute;width:56px;height:56px;left:-28px;top:-28px;border-radius:50%;background:#fff6e0;box-shadow:0 3px 0 #b98a52}
+.act{position:absolute;border-radius:50%;padding:0;display:grid;place-items:center;touch-action:none}.act.dn{filter:brightness(1.25);transform:scale(.94)}
+#bj{width:calc(98px*var(--u));height:calc(98px*var(--u));right:calc(24px*var(--u));bottom:calc(26px*var(--u))}#bs{width:calc(82px*var(--u));height:calc(82px*var(--u));right:calc(132px*var(--u));bottom:calc(18px*var(--u))}
+.act svg{width:52%;height:52%;fill:none;stroke:#fff6e0;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+</style>
+<div id="hud" hidden><div class="st" id="hl">
+<span aria-label="الأرواح"><svg viewBox="0 0 32 32"><path d="M3 2l9 9h8l9-9-1 15-5 9-7 5-7-5-5-9z" fill="#eeb468"/><path d="M6 7l5 6-4 3zM26 7l-5 6 4 3z" fill="#f4a48e"/><path d="M5 19l8 2 3 7 3-7 8-2-4 7-7 5-7-5z" fill="#fff0d2"/><circle cx="11.5" cy="17.500" r="2" fill="#20140f"/><circle cx="20.500" cy="17.500" r="2" fill="#20140f"/><circle cx="16" cy="27" r="1.900" fill="#20140f"/></svg><b id="nl">5</b></span>
+<span aria-label="التمر"><svg viewBox="0 0 32 32"><ellipse cx="16" cy="18" rx="8" ry="12" fill="#8f3f17" transform="rotate(20 16 18)"/><ellipse cx="13" cy="15" rx="2.500" ry="6" fill="#e09a50" transform="rotate(20 13 15)"/><path d="M18 7l3-6 4 3z" fill="#6aa03e"/></svg><b id="nd">0</b></span>
+<span aria-label="الجرار"><svg viewBox="0 0 32 32"><path d="M10 2h12l-2 5c6 3 8 8 7 13s-4 10-6 10H11c-2 0-5-5-6-10S6 10 12 7z" fill="#cf6f3a"/><path d="M5 17h22v4H5z" fill="#f4d9a0"/></svg><b id="nj">0</b></span></div>
+<div id="bar"><div id="pg"></div></div>
+<div class="st" id="hr"><b id="tm">0:00</b><button id="bp" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24" style="width:46%;height:46%"><path d="M7 4v16M17 4v16" stroke="#fff6e0" stroke-width="5" stroke-linecap="round"/></svg></button></div><div id="hint" role="status"></div></div>
+<div id="pad" hidden><div id="zone"></div><div id="stick"><div id="knob"></div></div>
+<button class="act b2" id="bs" aria-label="دوران"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.200M17.500 2v4.400h-4.400"/></svg></button><button class="act" id="bj" aria-label="قفز"><svg viewBox="0 0 24 24"><path d="M12 20V5M5 11l7-7 7 7"/></svg></button></div>
+<style>
+.sc{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:calc(15px*var(--u));padding:calc(18px*var(--u)) calc(44px*var(--u))}
+#s-title{background:linear-gradient(to left,#0f5c66f2 0 24%,#0f5c6600 62%)}#s-title h1{font-size:calc(68px*var(--u));line-height:.95}#s-title p{margin:0;max-width:17em}#best{color:var(--gold)}
+.card{align-items:center;text-align:center;background:#0f5c66e8}.card h2{font-size:calc(46px*var(--u))}.card p{margin:0;max-width:34em;font-size:calc(19px*var(--u))}.row{display:flex;gap:calc(14px*var(--u))}
+dl{display:flex;gap:calc(34px*var(--u));margin:0}dt{color:#bfe3df;font-size:calc(15px*var(--u))}dd{margin:0;font-size:calc(28px*var(--u));line-height:1.2;direction:ltr}
+.gm{display:flex;gap:calc(26px*var(--u))}.gm div{opacity:.38}.gm .on{opacity:1;color:var(--gold)}.gm svg{display:block;margin:auto;width:calc(44px*var(--u));height:calc(44px*var(--u))}
+</style>
+<section class="sc" id="s-title"><h1>سهم<br>وسارق الماء</h1><p>المرحلة الأولى: الواحة الأخيرة</p><p id="best"></p><button id="go">ابدأ</button></section>
+<section class="sc card" id="s-story" hidden><h2>الواحة الأخيرة</h2><p>جفّت الآبار في ليلة واحدة. عاصفة غامضة مرّت على الواحات وحملت ماءها معها، ولم يبقَ إلا هذه الواحة. سهم، الفنك الذي لا يهدأ، رأى أثرًا مبتلًا يتجه نحو الآثار القديمة. لحق به قبل أن يجف.</p><button id="go2">انطلق</button></section>
+<section class="sc card" id="s-pause" hidden><h2>استراحة</h2><div class="row"><button id="res">تابع</button><button class="b2" id="again">من البداية</button><button class="b2" id="snd">كتم الصوت</button></div></section>
+<section class="sc card" id="s-over" hidden><h2>انتهت الأرواح</h2><p>الأثر ما زال رطبًا. حاول مرة أخرى.</p><button id="over1">أعد المرحلة</button></section>
+<section class="sc card" id="s-win" hidden><h2>استعدت القطرة الأولى</h2><div class="gm"><div id="g1"><svg viewBox="0 0 24 24" fill="#4fd6f0"><path d="M12 1c4 6 7 9 7 14a7 7 0 0 1-14 0C5 10 8 7 12 1z"/></svg>إنهاء المرحلة</div><div id="g2"><svg viewBox="0 0 24 24" fill="#cf6f3a"><path d="M8 1h8l-1 4c4 2 5 6 5 9s-3 9-5 9H9c-2 0-5-6-5-9s1-7 5-9z"/></svg>كل الجرار</div><div id="g3"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd05c" stroke-width="2.600" stroke-linecap="round"><circle cx="12" cy="13" r="9"/><path d="M12 8v5l3 2M9 1h6"/></svg>أقل من 3:30</div></div>
+<dl><div><dt>الجرار</dt><dd id="rj"></dd></div><div><dt>الوقت</dt><dd id="rt"></dd></div><div><dt>السقطات</dt><dd id="rd"></dd></div><div><dt>أفضل وقت</dt><dd id="rb"></dd></div></dl><button id="win1">العبها من جديد</button></section>
+</div>
+<script>@@LIB@@</script>
+<script>@@GAME@@</script>
+</body></html>

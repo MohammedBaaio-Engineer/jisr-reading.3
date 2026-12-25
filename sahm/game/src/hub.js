@@ -1,0 +1,25 @@
+const robe=(c,h,s=1)=>[part(taper,c,0,.62*s,0,0,0,0,.36*s,1.2*s,.36*s),part(sph,'#a86c40',0,1.42*s,0,0,0,0,.24*s),part(sph,h,0,1.5*s,.05,0,0,0,.28*s,.24*s,.27*s),part(sph,'#1b1310',-.09*s,1.42*s,-.22*s,0,0,0,.03*s),part(sph,'#1b1310',.09*s,1.42*s,-.22*s,0,0,0,.03*s),part(caps,c,-.36*s,.85*s,-.05,0,0,-.3,.09*s,.2*s,.09*s),part(caps,c,.36*s,.85*s,-.05,0,0,.3,.09*s,.2*s,.09*s)];
+LV.push({name:'الواحة',title:'',goal:'تجوّل في الواحة',par:0,env:'day',mode:'hub',ar:[-7,47],pals:0,intro:[],outro:[],sec:[D('field',-40,12)],
+ build(){const n=save.done,g=n/20;this.pals=save.te?1:n>19?0:n>11?3:n>7?2:n>0?1:0;floor(-14,52);
+  for(let i=0;i<n*2.2;i++){const x=(hash(i,3)-.5)*22,s=-6+hash(i,7)*52;if(hypot(x,s-21)<3)continue;put(s,part(cyl,['#8fb04a','#7da43f','#a4bd58'][i%3],x,.012,-s,0,0,0,.8+hash(i)*1.3,.02,.7+hash(i,2)));if(i%2)tuft(s,x,0)}
+  for(let i=0;i<4+n*.9;i++){const k=i%2?1:-1;palm(-4+hash(i,1)*50,k*(9.4+hash(i,5)*2.2),0,.7+g*.6)}
+  for(let i=0;i<2+fl(n/4);i++)house(4+i*7.4,i%2?-10.2:10.4,-.1,3.4,2.6+hash(i)*.8,4,['#d99e63','#e0ab72','#cb8a55'][i%3]);
+  for(let i=0;i<n;i++){const a=i*2.4,r=3.4+g*5.2;put(21+sin(a)*r,part(sph,['#ff8fb0','#ffd76b','#fff'][i%3],cos(a)*r,.28,-21-sin(a)*r,0,0,0,.13));put(21+sin(a)*r,part(cyl,'#5f9438',cos(a)*r,.13,-21-sin(a)*r,0,0,0,.03,.28,.03))}
+  put(28,part(box,'#8a5a32',-7,.5,-28,0,.5,0,2.6,1,1,true));for(const[a,b]of[[-8.3,27.2],[-6,28.9],[-8.9,28.6],[-6.6,30.2]])put(28,part(cyl,'#6b4729',a,1.4,-b,0,0,0,.07,2.8,.07));for(let i=0;i<5;i++)put(28,part(box,i%2?'#fff1cf':'#c8433a',-8.6+i*.6,2.85,-28.7+(i-2)*-.3,0,.5,.0,.62,.1,2.4,true));for(let i=0;i<3;i++)put(28,part(lathe,['#2f9a98','#cf6f3a','#e8b13c'][i],-7.7+i*.7,1,-28.3+i*.38,0,0,0,.45));
+  solid(27,29,-8.4,-5.6,1,1);for(let i=0;i<5;i++)glow.push(part(cone4,'#b48cff',7.4+cos(i*1.3)*.5,.7+i*.1,-28+sin(i*1.3)*.5,0,i,(i-2)*.16,.22,1.5+hash(i)*.8,.22,true));
+  for(const x of[-3,3])put(45,part(box,'#e2cc9f',x,2,-45,0,0,0,1.1,4.4,1.1,true));put(45,part(box,'#efdcb4',0,4.5,-45,0,0,0,8,.9,1.4,true));put(45,part(box,'#2f9a98',0,4.5,-44.27,0,0,0,5,.4,.06,true));jarsRow(3,[8,9]);goalAt(9999,0,null);LEN=48}});
+MODES.hub={init(){const n=save.done;this.p=[];const add=(m,x,s,l,r=0)=>{m.position.set(x,0,-s);m.rotation.y=r;W.add(m);this.p.push({m,x,z:-s,l,t:0});return m};
+ const pond=new T.Mesh(new T.CircleGeometry(1.2+n*.27,40).rotateX(-PI/2),new T.MeshBasicMaterial({color:0x3fc4d2}));pond.position.set(0,.045,-21);W.add(pond);this.rim=M([part(tor,'#e6d3a6',0,0,0,PI/2,0,0,1.3+n*.27,1.3+n*.27,.5)]);this.rim.position.set(0,.03,-21);W.add(this.rim);
+ add(M(robe('#b72f35','#fff1cf')),-4.5,8,n<1?'الجدة: عُد سالمًا يا سهم':n<8?'الجدة: عاد لون الشجر. هذا من فعلك':n<20?'الجدة: أسمع الماء تحت الأرض. اقتربت!':'الجدة: كنت أعرف. منذ كنت بحجم كفي',PI-.4);
+ add(M(robe('#2f9a98','#e8b13c',.72)),4.6,11,n<4?'طفل: هل صحيح أنك هزمت الجرار كلها؟':n<13?'طفل: حين أكبر ستكون أذناي مثل أذنيك!':n<20?'طفل: رسمتك أنت والقطرات على الجدار':'طفل: المطر! المطر له طعم!',PI+.4);
+ if(n>4)add(M(robe('#8a5fb0','#fff1cf')),6.2,34,'امرأة من المدينة: السواقي تجري، فجئنا نزرع هنا',PI+.6);
+ if(n>13)add(M(robe('#c98d3a','#fff6e0')),-3.6,37,'حادي القافلة: أولادي ناموا الليلة بلا عطش',PI-.6);
+ if(n>5)add(M(jackG),-7.4,29.6,'ابن آوى: التجارة الشريفة متعبة! لكنها تعجبني',PI+.4);
+ if(n>3){const k=new T.Group(),m=new T.Mesh(FGm.scorp,charMat);m.castShadow=true;m.scale.setScalar(1.5);k.add(m,M([part(cone4,'#ffd05c',0,1.05,.6,0,0,0,.34,.42,.34,true)]));add(k,5.6,20,'ملك العقارب صار يحرس الواحة. ولا يحب أن يلمسه أحد',PI/2)}
+ this.go=[];if(n>1)for(let i=0;i<6;i++){const m=M(goatG);W.add(m);this.go.push({m,h:i*1.7,x:-6+hash(i)*12,z:-14-hash(i,2)*24,v:.7})}if(n>9)for(let i=0;i<4;i++){const m=M([part(sph,'#d9a566',0,.26,0,0,0,0,.2,.22,.22),part(sph,'#e7bd84',0,.52,-.08,0,0,0,.18),...[-1,1].map(k=>part(sph,'#e7bd84',k*.13,.76,0,0,0,k*-.3,.07,.18,.04)),part(caps,'#c8925a',0,.26,.38,.9,0,0,.025,.22,.025)]);W.add(m);this.go.push({m,h:i*2.3+9,x:-3+i*2,z:-10-i*3,v:1.8,j:1})}
+ if(n>13)for(let i=0;i<2;i++){const c=mahri.clone();c.visible=true;c.position.set(9.5-i*2.4,0,-39);c.rotation.y=PI+.5-i;W.add(c)}
+ },reset(){this.x=null},step(dt,s){hintT=max(hintT,0);let c=null;if(hypot(P.x+7,P.z+28)<3.4)c=['الدكان',()=>show('shop')];else if(hypot(P.x-7.4,P.z+28)<3)c=['حجر الذكريات',()=>show('mem')];else if(s>40&&abs(P.x)<4)c=['إلى الرحلة',()=>show('map')];this.c=c;$('ctx').hidden=!c;if(c)$('ctx').textContent=c[0];
+  for(const p of this.p){const d=hypot(p.x-P.x,p.z-P.z);if(d<2.7&&time>p.t){say(p.l);p.t=time+14}if(d<5)p.m.rotation.y=Math.atan2(-(P.x-p.x),-(P.z-p.z))}
+  for(const q of this.go){const d=hypot(q.x-P.x,q.z-P.z);let a=sin(time*.3+q.h)*3+q.h,v=(sin(time*.5+q.h)>0?q.v:0);if(d<2){a=Math.atan2(q.x-P.x,q.z-P.z);v=3}q.x=clamp(q.x+sin(a)*v*dt,-8,8);q.z=clamp(q.z+cos(a)*v*dt,-40,-3);q.m.position.set(q.x,v?abs(sin(time*(q.j?7:5)+q.h))*(q.j?.4:.12):0,q.z);if(v)q.m.rotation.y=a+PI}},
+ draw(){this.p.forEach((p,i)=>p.m.scale.y=1+sin(time*2.4+i)*.015)}};
+const goHub=()=>{load(20);show('play');say(save.done?'انظر كيف صارت الواحة':'هذه واحتك. ستتغير مع كل ماء تعيده')};
