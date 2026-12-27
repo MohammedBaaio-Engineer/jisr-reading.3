@@ -25,4 +25,14 @@ for k in(64,32,16,8,4,2,1):
     for _ in range(60):
         p=np.pad(f,((k,k),(k,k),(0,0)),'edge');q=(p[2*k:,k:-k]+p[:-2*k,k:-k]+p[k:-k,2*k:]+p[k:-k,:-2*k])/4;f[m]=q[m]
 rng=np.random.default_rng(3);f[m]+=rng.normal(0,2.2,(m.sum(),1))
-b=Image.fromarray(np.clip(f,0,255).astype(np.uint8)).convert('RGBA');b.alpha_composite(Image.open(d+'/words.png').convert('RGBA'));b.convert('RGB').save('src/boytitle_bg.webp',quality=84,method=6);b.convert('RGB').save(d+'/bg.png')
+if len(sys.argv)>2 and sys.argv[2]=='spy':
+    # the same place at midnight: only the golden name and the button keep their colours
+    lit=((bg[...,0]>150)&(bg[...,0]>bg[...,2]*1.5)&(Y_>120)&(Y_<268)&(X_>1108)&(X_<1465))|((X_>1098)&(X_<1387)&(Y_>458)&(Y_<566))
+    k=np.asarray(Image.fromarray((lit*255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(2))).astype(np.float32)[...,None]/255
+    l=(f@np.array([.3,.59,.11],np.float32))[...,None];q_=(f*.35+l*.65)/255;n=(q_**1.55)*np.array([92,120,196],np.float32)+np.array([7,10,30],np.float32)
+    sky=np.clip((250-Y_)/150,0,1)[...,None]*np.clip((X_+500)/900,0,1)[...,None];n=n*(1-.62*sky)+np.array([14,22,62],np.float32)*.5*sky
+    r2=np.hypot(X_-560,Y_-92)[...,None];n+=np.exp(-(r2/150)**2)*np.array([70,80,110],np.float32);mo=np.clip(46-r2,0,1.5)/1.5;cut=np.clip(np.hypot(X_-580,Y_-82)[...,None]-42,0,1.5)/1.5;n=n*(1-mo*cut)+np.array([255,246,214],np.float32)*mo*cut
+    st=rng.random((H,W));hill=Y_<190;s_=((st>.9993)&hill&(X_>180)&(X_<1100)&(r2[...,0]>75))[...,None];n=np.where(s_,np.array([225,232,255],np.float32),n)
+    for x0,y0,x1,y1 in((120,256,132,270),(195,240,206,254),(292,238,300,248)):n[y0:y1,x0:x1]=[255,190,90]
+    f=n*(1-k)+f*k
+b=Image.fromarray(np.clip(f,0,255).astype(np.uint8)).convert('RGBA');b.alpha_composite(Image.open(d+'/words.png').convert('RGBA'));b.convert('RGB').save('src/spytitle_bg.webp' if len(sys.argv)>2 else 'src/boytitle_bg.webp',quality=84,method=6);b.convert('RGB').save(d+'/bg.png')
