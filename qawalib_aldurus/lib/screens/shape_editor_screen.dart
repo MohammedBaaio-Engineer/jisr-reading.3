@@ -342,7 +342,7 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
       showMessage(
         context,
         'لم أجد مكاناً واضحاً للفيديو. المس اللون الذي تريد إزالته، '
-        'أو اختر شكلاً من الأسفل.',
+        'أو اختر شكلاً من الأسفل، أو ارجع واختر «جانبي».',
       );
     }
   }

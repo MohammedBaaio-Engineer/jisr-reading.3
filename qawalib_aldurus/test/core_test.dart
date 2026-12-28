@@ -13,6 +13,7 @@ import 'package:qawalib_aldurus/core/top_layer.dart';
 import 'package:qawalib_aldurus/models/effects.dart';
 import 'package:qawalib_aldurus/models/montage.dart';
 import 'package:qawalib_aldurus/models/shape_spec.dart';
+import 'package:qawalib_aldurus/models/side_layout.dart';
 import 'package:qawalib_aldurus/models/video_framing.dart';
 import 'package:qawalib_aldurus/widgets/rect_drag.dart';
 
@@ -425,5 +426,20 @@ void main() {
       );
       expect((odd.clipStart, odd.clipMs, odd.totalMs), (0, 200, 200));
     });
+  });
+
+  test('التخطيط الجانبي يُقرأ من القالب كما كُتب فيه', () {
+    for (final side in VideoSide.values) {
+      for (final soft in [0.0, 0.5]) {
+        final a = SideLayout(side, width: 0.3, softness: soft);
+        final b = SideLayout.of(
+          ShapeSpec.fromJson(a.shape.toJson()),
+          Effects.fromJson(a.applyTo(const Effects()).toJson()),
+        )!;
+        expect((b.side, b.softness), (side, soft));
+        expect(b.width, closeTo(0.3, 1e-9));
+      }
+    }
+    expect(SideLayout.of(const ShapeSpec.initial(), const Effects()), isNull);
   });
 }

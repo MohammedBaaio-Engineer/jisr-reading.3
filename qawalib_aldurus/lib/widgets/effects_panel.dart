@@ -120,7 +120,13 @@ class EffectSlider extends StatelessWidget {
     required this.onChanged,
     this.bipolar = false,
     this.resetTo = 0,
+    this.min = 0,
+    this.max = 1,
   });
+
+  /// حدود الشريط أحادي الاتجاه.
+  final double min;
+  final double max;
 
   /// القيمة التي يعود إليها الشريط عند الضغط على الرقم.
   final double resetTo;
@@ -135,7 +141,8 @@ class EffectSlider extends StatelessWidget {
       SizedBox(width: 92, child: Text(label)),
       Expanded(
         child: Slider(
-          min: bipolar ? -1 : 0,
+          min: bipolar ? -1 : min,
+          max: max,
           value: value,
           semanticFormatterCallback: (v) => '$label ${(v * 100).round()}',
           // التصاق خفيف بالصفر في الأشرطة ثنائية الاتجاه.

@@ -506,6 +506,43 @@ void main() {
     await settle(t, 1);
   });
 
+  testWidgets('جانبي: يمين ثم يسار ثم الرجوع إلى الفراغ السابق', (t) async {
+    phone(t);
+    ImagePickerPlatform.instance = FakePicker('');
+    final tpl = await template(t, 'd');
+    await t.pumpWidget(app(EditorScreen(template: tpl)));
+    await settle(t);
+    await t.tap(find.text('إضافة فيديو الشيخ'));
+    await settle(t);
+    final c = t
+        .widget<CompositePreview>(find.byType(CompositePreview))
+        .controller;
+    final before = c.template.toJson('x');
+
+    await tool(t, 'جانبي');
+    await t.tap(find.text('يمين'));
+    await settle(t);
+    expect(c.template.shape.box.right, 1);
+    expect(c.template.effects.fadeSide, FadeSide.left);
+    await capture(t, '19_side_right');
+    final slider = find.descendant(
+      of: find.widgetWithText(EffectSlider, 'عرض الفيديو'),
+      matching: find.byType(Slider),
+    );
+    t.widget<Slider>(slider).onChanged!(0.6);
+    await settle(t, 1);
+    await t.tap(find.text('يسار'));
+    await settle(t);
+    expect(c.template.shape.box, const Rect.fromLTRB(0, 0, 0.6, 1));
+    await capture(t, '20_side_left');
+    await t.tap(find.text('بدون'));
+    await settle(t);
+    expect(c.template.toJson('x'), before);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+    await settle(t, 1);
+  });
+
   testWidgets('صوت بديل أطول من الفيديو: كتم وتكرار وإبطاء وقص', (t) async {
     phone(t);
     ImagePickerPlatform.instance = FakePicker('');

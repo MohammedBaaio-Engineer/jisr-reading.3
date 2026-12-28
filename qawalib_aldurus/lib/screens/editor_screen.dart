@@ -21,6 +21,7 @@ import '../widgets/composite_preview.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/effects_panel.dart';
 import '../widgets/montage_panels.dart';
+import '../widgets/side_panel.dart';
 import '../widgets/timeline_view.dart';
 import 'crop_screen.dart';
 import 'export_screen.dart';
@@ -28,6 +29,7 @@ import 'shape_editor_screen.dart';
 
 /// لوحات الأدوات التي تُفتح مكان الخط الزمني.
 enum _Panel {
+  side('جانبي'),
   place('الموضع'),
   sound('الصوت'),
   length('المدة'),
@@ -443,6 +445,7 @@ class _EditorScreenState extends State<EditorScreen>
       children: [
         for (final (icon, label, on, action) in [
           (Icons.format_shapes, 'الفراغ', image, () => _editShape()),
+          (Icons.view_sidebar_outlined, 'جانبي', image, open(_Panel.side)),
           (Icons.movie_outlined, 'الفيديو', image, _pickVideo),
           (Icons.crop, 'قص الإطار', video, _crop),
           (Icons.open_with, 'الموضع', video, open(_Panel.place)),
@@ -490,6 +493,7 @@ class _EditorScreenState extends State<EditorScreen>
             key: ValueKey(panel),
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
             child: switch (panel) {
+              _Panel.side => SidePanel(value: _c.side, onChanged: _c.setSide),
               _Panel.place => _placePanel(),
               _Panel.sound => SoundPanel(
                 value: _c.montage,

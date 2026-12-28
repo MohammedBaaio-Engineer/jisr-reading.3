@@ -14,6 +14,7 @@ import '../models/effects.dart';
 import '../models/lesson_template.dart';
 import '../models/montage.dart';
 import '../models/shape_spec.dart';
+import '../models/side_layout.dart';
 import '../models/video_framing.dart';
 import 'export_service.dart';
 import 'image_loader.dart';
@@ -103,6 +104,37 @@ class EditorController extends ChangeNotifier {
     _changed(rebuildTop: true);
   }
 
+  SideLayout? get side => SideLayout.of(_template.shape, _template.effects);
+
+  /// القالب قبل اختيار التخطيط الجانبي، للرجوع إليه.
+  LessonTemplate? _beforeSide;
+
+  /// ‏null يعيد الفراغ السابق.
+  void setSide(SideLayout? layout) {
+    final wasSide = side != null;
+    if (layout == null) {
+      if (!wasSide) return;
+      final old = _beforeSide;
+      _template = _template.copyWith(
+        shape: old?.shape ?? const ShapeSpec.initial(),
+        framing: old?.framing ?? VideoFraming(crop: _template.framing.crop),
+        effects: _template.effects.copyWith(
+          fadeSide: old?.effects.fadeSide ?? FadeSide.none,
+          fadeAmount: old?.effects.fadeAmount,
+        ),
+      );
+    } else {
+      if (!wasSide) _beforeSide = _template;
+      _template = _template.copyWith(
+        shape: layout.shape,
+        effects: layout.applyTo(_template.effects),
+        // الموضع السابق كان محسوباً على فراغ آخر.
+        framing: wasSide ? null : VideoFraming(crop: _template.framing.crop),
+      );
+    }
+    _changed(rebuildTop: true);
+  }
+
   void setEffects(Effects e) {
     final old = _template.effects;
     _template = _template.copyWith(effects: e);
@@ -181,6 +213,7 @@ class EditorController extends ChangeNotifier {
       width: img.width,
       height: img.height,
     );
+    _beforeSide = null;
     _dirty = true;
     await _loadBase();
     final px = _base?.pixels;

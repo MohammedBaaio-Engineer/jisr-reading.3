@@ -17,6 +17,7 @@ import 'package:qawalib_aldurus/core/top_layer.dart';
 import 'package:qawalib_aldurus/models/effects.dart';
 import 'package:qawalib_aldurus/models/montage.dart';
 import 'package:qawalib_aldurus/models/shape_spec.dart';
+import 'package:qawalib_aldurus/models/side_layout.dart';
 import 'package:qawalib_aldurus/models/video_framing.dart';
 
 import 'core_test.dart' show paint;
@@ -385,6 +386,25 @@ void main() {
     durationMs: 5000,
     startMs: startMs,
   );
+
+  test('الفيديو على اليمين ويذوب حدّه الداخلي في القالب', () {
+    const side = SideLayout(VideoSide.right, width: 0.5, softness: 0.4);
+    final f = render(
+      'side',
+      spec(
+        'side',
+        side.applyTo(const Effects()),
+        shape: side.shape,
+        image: paint(w, h, (_, _) => (212, 170, 70)),
+      ),
+    );
+    near(f, 100, 240, gold);
+    near(f, 322, 240, gold); // بداية الذوبان
+    near(f, 470, 5, blue); // بعد نهايته، وحتى أعلى الصورة
+    near(f, 636, 475, red);
+    final mid = f[(240 * w + 384) * 3];
+    expect(mid, inInclusiveRange(80, 170)); // خليط بين الذهبي والأزرق
+  }, skip: skip);
 
   test('كتم الصوت', () {
     final f = export(
