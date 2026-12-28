@@ -333,12 +333,13 @@ void main() {
     await t.tap(find.text('افتح'));
     await settle(t, 4);
 
-    final canvas = t.getRect(find.byType(AspectRatio));
+    var canvas = t.getRect(find.byType(AspectRatio));
     Offset at(double x, double y) =>
         canvas.topLeft + Offset(x * canvas.width, y * canvas.height);
 
     await t.tap(find.text('مضلّع'));
     await t.pump();
+    canvas = t.getRect(find.byType(AspectRatio));
     for (final p in [at(.2, .2), at(.8, .25), at(.7, .8)]) {
       await t.tapAt(p);
       await t.pump();
@@ -355,9 +356,12 @@ void main() {
     await capture(t, '8_magnifier');
     await g.up();
     await t.pump();
+    // لا يجوز أن تتحرك الصورة أثناء الرسم مهما تغيّرت الأدوات.
+    expect(t.getRect(find.byType(AspectRatio)), canvas);
 
     await t.tap(find.text('لمسة تلقائية'));
     await t.pump();
+    canvas = t.getRect(find.byType(AspectRatio));
     await t.tap(find.text('مسح الكل'));
     await t.pump();
     await t.tapAt(at(.5, .45));

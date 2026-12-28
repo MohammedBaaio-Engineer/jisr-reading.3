@@ -327,10 +327,20 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
                 ),
               ),
             ),
-            if (_computing) const LinearProgressIndicator(minHeight: 2),
+            // ارتفاعات ثابتة لكل أداة: لو تغيّرت أثناء الرسم لتحرّكت الصورة
+            // تحت الإصبع.
+            SizedBox(
+              height: 2,
+              child: _computing ? const LinearProgressIndicator() : null,
+            ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
-              child: Text(_hint, textAlign: TextAlign.center),
+              child: SizedBox(
+                height: 44,
+                child: Center(
+                  child: Text(_hint, textAlign: TextAlign.center, maxLines: 2),
+                ),
+              ),
             ),
             if (_shape.kind == ShapeKind.magic)
               Padding(
@@ -351,54 +361,63 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
                   ],
                 ),
               ),
-            if (_shape.usesPoints && _shape.points.isNotEmpty)
-              Wrap(
-                spacing: 8,
-                children: [
-                  if (!_shape.closed)
-                    TextButton.icon(
-                      onPressed: _shape.points.length < 3
-                          ? null
-                          : () {
-                              _remember();
-                              setState(
-                                () => _shape = _shape.copyWith(closed: true),
-                              );
-                            },
-                      icon: const Icon(Icons.check_circle_outline),
-                      label: const Text('إغلاق الشكل'),
-                    ),
-                  TextButton.icon(
-                    onPressed: canDelete
-                        ? () {
-                            _remember();
-                            setState(() {
-                              _shape = _shape.copyWith(
-                                points: [..._shape.points]
-                                  ..removeAt(_selected!),
-                              );
-                              _selected = null;
-                            });
-                          }
-                        : null,
-                    icon: const Icon(Icons.remove_circle_outline),
-                    label: const Text('حذف النقطة'),
+            if (_shape.usesPoints)
+              SizedBox(
+                height: 48,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    spacing: 8,
+                    children: [
+                      if (!_shape.closed)
+                        TextButton.icon(
+                          onPressed: _shape.points.length < 3
+                              ? null
+                              : () {
+                                  _remember();
+                                  setState(
+                                    () =>
+                                        _shape = _shape.copyWith(closed: true),
+                                  );
+                                },
+                          icon: const Icon(Icons.check_circle_outline),
+                          label: const Text('إغلاق الشكل'),
+                        ),
+                      TextButton.icon(
+                        onPressed: canDelete
+                            ? () {
+                                _remember();
+                                setState(() {
+                                  _shape = _shape.copyWith(
+                                    points: [..._shape.points]
+                                      ..removeAt(_selected!),
+                                  );
+                                  _selected = null;
+                                });
+                              }
+                            : null,
+                        icon: const Icon(Icons.remove_circle_outline),
+                        label: const Text('حذف النقطة'),
+                      ),
+                      TextButton.icon(
+                        onPressed: _shape.points.isEmpty
+                            ? null
+                            : () {
+                                _remember();
+                                setState(() {
+                                  _shape = _shape.copyWith(
+                                    points: const [],
+                                    closed: false,
+                                  );
+                                  _selected = null;
+                                });
+                              },
+                        icon: const Icon(Icons.delete_sweep_outlined),
+                        label: const Text('مسح الكل'),
+                      ),
+                    ],
                   ),
-                  TextButton.icon(
-                    onPressed: () {
-                      _remember();
-                      setState(() {
-                        _shape = _shape.copyWith(
-                          points: const [],
-                          closed: false,
-                        );
-                        _selected = null;
-                      });
-                    },
-                    icon: const Icon(Icons.delete_sweep_outlined),
-                    label: const Text('مسح الكل'),
-                  ),
-                ],
+                ),
               ),
             Padding(
               padding: const EdgeInsets.all(12),
