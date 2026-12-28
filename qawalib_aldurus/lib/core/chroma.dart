@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import '../models/shape_spec.dart';
+import 'distance_field.dart';
 import 'magic_select.dart';
 
 /// ما الذي يصير شفافاً في صورة القالب.
@@ -19,7 +20,8 @@ class ChromaKey {
   final int? color;
   final double sensitivity;
 
-  /// إن وُجدت تُزال المنطقة المتصلة بهذه النقطة فقط، وإلا فكل المناطق المشابهة.
+  /// إن وُجدت يُزال اللون داخل الإطار المغلق المحيط بهذه النقطة فقط، وإلا فمن
+  /// كل المناطق المشابهة.
   final Offset? seed;
 
   int get tolerance => 2 + (sensitivity.clamp(0.0, 1.0) * 120).round();
@@ -107,41 +109,60 @@ ChromaMatte? chromaMatte(
     boxes.add((l, t, r + 1, b + 1));
   }
 
-  final keep = Uint8List(size.length);
   final least = math.max(64, n ~/ 2000);
   final seed = k.seed;
+  final Uint8List kept;
+  var l = w, t = h, r = 0, b = 0;
   if (seed != null) {
-    final id = _labelNear(label, w, h, seed);
+    final id = _labelNear(label, w, h, seed, 4);
     if (id == 0 || size[id] < least) return null;
-    keep[id] = 1;
+    final (x0, y0, x1, y1) = boxes[id];
+    kept = Uint8List(n);
+    for (var i = 0; i < n; i++) {
+      if (label[i] == id) kept[i] = 1;
+    }
+    // وصلت إلى حافة الصورة: ربما تسرّبت من انقطاع في خط الإطار.
+    if (x0 == 0 || y0 == 0 || x1 == w || y1 == h) {
+      final closed = _insideBrokenFrame(kept, w, h, seed, least);
+      if (closed != null) kept.setAll(0, closed);
+    }
+    _addEnclosed(kept, label, w, h);
+    for (var i = 0; i < n; i++) {
+      if (kept[i] == 0) continue;
+      final x = i % w, y = i ~/ w;
+      l = math.min(l, x);
+      t = math.min(t, y);
+      r = math.max(r, x + 1);
+      b = math.max(b, y + 1);
+    }
   } else {
+    final keep = Uint8List(size.length);
     final biggest = size.reduce(math.max);
     if (biggest < least) return null;
     for (var id = 1; id < size.length; id++) {
-      if (size[id] >= least && size[id] * 20 >= biggest) keep[id] = 1;
+      if (size[id] < least || size[id] * 20 < biggest) continue;
+      keep[id] = 1;
+      final (x0, y0, x1, y1) = boxes[id];
+      l = math.min(l, x0);
+      t = math.min(t, y0);
+      r = math.max(r, x1);
+      b = math.max(b, y1);
     }
-  }
-  var l = w, t = h, r = 0, b = 0;
-  for (var id = 1; id < size.length; id++) {
-    if (keep[id] == 0) continue;
-    final (x0, y0, x1, y1) = boxes[id];
-    l = math.min(l, x0);
-    t = math.min(t, y0);
-    r = math.max(r, x1);
-    b = math.max(b, y1);
-  }
-  if (seed == null) {
     // فراغات صغيرة داخل حدود المنطقة، مثل عيون الحروف: تصير شفافة أيضاً.
     for (var id = 1; id < size.length; id++) {
       final (x0, y0, x1, y1) = boxes[id];
       if (x0 >= l && y0 >= t && x1 <= r && y1 <= b) keep[id] = 1;
+    }
+    kept = Uint8List(n);
+    for (var i = 0; i < n; i++) {
+      kept[i] = keep[label[i]];
     }
   }
 
   // ---- القناع والحواف ----
   final cover = Float32List(n);
   for (var i = 0; i < n; i++) {
-    if (keep[label[i]] == 0 || label[i] == 0) continue;
+    if (kept[i] == 0) continue;
     if (key != null) {
       cover[i] = 1;
     } else {
@@ -172,11 +193,123 @@ ChromaMatte? chromaMatte(
   );
 }
 
-/// قد تقع النقطة بعد تغيير المقاس على بكسل مجاور للمنطقة.
-int _labelNear(Int32List label, int w, int h, Offset seed) {
+/// يفصل ما داخل الإطار عن خارجه حين يكون في خطه انقطاع صغير: يضيّق المنطقة حتى
+/// ينغلق الانقطاع، ثم يعيدها إلى حدودها. يرجع null إن لم يوجد إطار يحيط بالنقطة.
+Uint8List? _insideBrokenFrame(
+  Uint8List region,
+  int w,
+  int h,
+  Offset seed,
+  int least,
+) {
+  final n = w * h;
+  final dist = distanceInside(
+    Float32List.fromList([for (final v in region) v.toDouble()]),
+    w,
+    h,
+  );
+  final queue = Int32List(n);
+  for (final part in const [0.003, 0.006, 0.012, 0.02]) {
+    final radius = math.max(1.5, part * math.min(w, h));
+    final core = Uint8List(n);
+    for (var i = 0; i < n; i++) {
+      if (region[i] != 0 && dist[i] > radius) core[i] = 1;
+    }
+    final start = _nearest(core, w, h, seed, radius.ceil() + 4);
+    if (start < 0) return null;
+    final out = Uint8List(n);
+    var tail = 0, open = false;
+    queue[tail++] = start;
+    out[start] = 1;
+    for (var head = 0; head < tail && !open; head++) {
+      _neighbors(queue[head], w, h, (j) {
+        if (core[j] == 0 || out[j] != 0) return;
+        out[j] = 1;
+        queue[tail++] = j;
+      });
+      final x = queue[head] % w, y = queue[head] ~/ w;
+      open = x == 0 || y == 0 || x == w - 1 || y == h - 1;
+    }
+    if (open || tail < least) continue;
+    // العودة إلى الحدود الأصلية بعدد الخطوات نفسه تقريباً.
+    var from = 0;
+    for (var step = 0; step < (radius * 1.5).ceil() + 1; step++) {
+      final to = tail;
+      for (var q = from; q < to; q++) {
+        _neighbors(queue[q], w, h, (j) {
+          if (region[j] == 0 || out[j] != 0) return;
+          out[j] = 1;
+          queue[tail++] = j;
+        });
+      }
+      from = to;
+    }
+    return out;
+  }
+  return null;
+}
+
+/// يضيف ما يطابق اللون وتحيط به المنطقة من كل جهة، مثل عيون الحروف.
+void _addEnclosed(Uint8List kept, Int32List label, int w, int h) {
+  final n = w * h;
+  final outside = Uint8List(n), queue = Int32List(n);
+  var tail = 0;
+  void visit(int i) {
+    if (kept[i] != 0 || outside[i] != 0) return;
+    outside[i] = 1;
+    queue[tail++] = i;
+  }
+
+  for (var x = 0; x < w; x++) {
+    visit(x);
+    visit((h - 1) * w + x);
+  }
+  for (var y = 0; y < h; y++) {
+    visit(y * w);
+    visit(y * w + w - 1);
+  }
+  for (var head = 0; head < tail; head++) {
+    _neighbors(queue[head], w, h, visit);
+  }
+  for (var i = 0; i < n; i++) {
+    if (outside[i] == 0 && label[i] != 0) kept[i] = 1;
+  }
+}
+
+void _neighbors(int i, int w, int h, void Function(int) f) {
+  final x = i % w, y = i ~/ w;
+  if (x > 0) f(i - 1);
+  if (x < w - 1) f(i + 1);
+  if (y > 0) f(i - w);
+  if (y < h - 1) f(i + w);
+}
+
+/// أقرب بكسل محدد في [mask] إلى النقطة، أو ‎-1.
+int _nearest(Uint8List mask, int w, int h, Offset seed, int reach) {
   final sx = (seed.dx * w).floor().clamp(0, w - 1);
   final sy = (seed.dy * h).floor().clamp(0, h - 1);
-  for (var d = 0; d <= 4; d++) {
+  var best = -1, bestD = 1 << 30;
+  for (var y = math.max(0, sy - reach); y <= math.min(h - 1, sy + reach); y++) {
+    for (
+      var x = math.max(0, sx - reach);
+      x <= math.min(w - 1, sx + reach);
+      x++
+    ) {
+      final d = (x - sx) * (x - sx) + (y - sy) * (y - sy);
+      if (mask[y * w + x] != 0 && d < bestD) {
+        bestD = d;
+        best = y * w + x;
+      }
+    }
+  }
+  return best;
+}
+
+/// قد تقع النقطة بعد تغيير المقاس على بكسل مجاور للمنطقة.
+int _labelNear(List<int> label, int w, int h, Offset seed, int reach) {
+  final sx = (seed.dx * w).floor().clamp(0, w - 1);
+  final sy = (seed.dy * h).floor().clamp(0, h - 1);
+  for (var d = 0; d <= reach; d++) {
     for (var y = math.max(0, sy - d); y <= math.min(h - 1, sy + d); y++) {
       for (var x = math.max(0, sx - d); x <= math.min(w - 1, sx + d); x++) {
         if (label[y * w + x] != 0) return label[y * w + x];
@@ -259,18 +392,10 @@ void _fillInside(Uint8List rgb, Float32List cover, int w, int h) {
   final from = Int32List(n), depth = Int32List(n), queue = Int32List(n);
   var tail = 0;
   var r = 0, g = 0, b = 0, count = 0;
-  void around(int i, void Function(int) f) {
-    final x = i % w, y = i ~/ w;
-    if (x > 0) f(i - 1);
-    if (x < w - 1) f(i + 1);
-    if (y > 0) f(i - w);
-    if (y < h - 1) f(i + w);
-  }
-
   for (var i = 0; i < n; i++) {
     if (hollow(i)) continue;
     var edge = false;
-    around(i, (j) => edge = edge || hollow(j));
+    _neighbors(i, w, h, (j) => edge = edge || hollow(j));
     if (!edge) continue;
     from[i] = i;
     queue[tail++] = i;
@@ -290,7 +415,7 @@ void _fillInside(Uint8List rgb, Float32List cover, int w, int h) {
         rgb[i * 4 + c] = (rgb[s + c] + (mean[c] - rgb[s + c]) * t).round();
       }
     }
-    around(i, (j) {
+    _neighbors(i, w, h, (j) {
       if (!hollow(j) || depth[j] != 0) return;
       depth[j] = depth[i] + 1;
       from[j] = from[i];
@@ -333,7 +458,7 @@ ShapeSpec? autoDetectGap(PixelImage img) {
   }
   if (clear * 200 >= n) {
     final s = resolveChroma(img, start);
-    if (s != null) return s;
+    if (s != null) return _framed(img, s);
   }
 
   var top = -1;
@@ -349,9 +474,31 @@ ShapeSpec? autoDetectGap(PixelImage img) {
   if (top >= 0 && bins[top] * 50 >= n) {
     final s = resolveChroma(img, start.copyWith(key: () => _binMean(px, top)));
     // لون يملأ الصورة من كل جهاتها هو خلفية القالب لا مكان الفيديو.
-    if (s != null && !_wholeImage(s.box)) return s;
+    if (s != null) {
+      final inner = _framed(img, s);
+      if (!_wholeImage(inner.box)) return inner;
+    }
   }
   return _enclosedArea(img, start);
+}
+
+/// إن كان اللون نفسه في الخلفية وداخل إطار مغلق فالمقصود ما داخل الإطار.
+ShapeSpec _framed(PixelImage img, ShapeSpec s) {
+  final b = s.box;
+  if (b.left > 0.01 && b.top > 0.01 && b.right < 0.99 && b.bottom < 0.99) {
+    return s;
+  }
+  final inner = _enclosedArea(
+    img,
+    const ShapeSpec(kind: ShapeKind.chroma, box: Rect.zero),
+  );
+  if (inner == null) return s;
+  final x = s.key, y = inner.key;
+  if (x == null || y == null) return x == y ? inner : s;
+  for (final shift in const [0, 8, 16]) {
+    if (((x >> shift & 255) - (y >> shift & 255)).abs() > 40) return s;
+  }
+  return inner.copyWith(sensitivity: s.sensitivity);
 }
 
 bool _wholeImage(Rect b) =>

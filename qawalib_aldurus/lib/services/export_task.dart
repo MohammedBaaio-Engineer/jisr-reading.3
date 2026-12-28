@@ -16,6 +16,12 @@ const galleryAlbum = 'قوالب الدروس';
 
 const cancelCommand = 'cancel';
 
+/// تعذّر التجهيز في الواجهة، والرسالة ظهرت هناك؛ توقف الخدمة بلا نتيجة.
+const abortCommand = 'abort';
+
+/// كم مرة تُعاد المحاولة إن أغلق النظام التطبيق أثناء التصدير.
+const maxExportRuns = 4;
+
 /// ملفات التواصل بين الواجهة والخدمة. تبقى على القرص ليعرف التطبيق نتيجة
 /// التصدير حتى لو أُغلق وأُعيد فتحه.
 class ExportFiles {
@@ -32,6 +38,19 @@ class ExportFiles {
 
   File get job => File(p.join(dir.path, 'job.json'));
   File get result => File(p.join(dir.path, 'result.json'));
+
+  /// عدد مرات تشغيل المهمة الحالية.
+  File get runs => File(p.join(dir.path, 'runs'));
+
+  /// موجود = سُئل المستخدم عن استثناء البطارية من قبل.
+  File get askedBattery => File(p.join(dir.path, 'asked_battery'));
+
+  /// يُكتب باسم مؤقت ثم يُسمّى، فلا تقرأ الخدمة ملفاً ناقصاً.
+  Future<void> writeJob(Map<String, Object> job) async {
+    final tmp = File('${this.job.path}.tmp');
+    await tmp.writeAsString(jsonEncode(job), flush: true);
+    await tmp.rename(this.job.path);
+  }
 
   /// المقطع المعالَج مرة واحدة قبل تكراره.
   File get clip => File(p.join(dir.path, 'clip.mov'));
@@ -55,12 +74,55 @@ class ExportTaskHandler extends TaskHandler {
   @override
   Future<void> onStart(DateTime timestamp, TaskStarter starter) async {
     // لا ننتظر هنا: التصدير طويل ويجب أن ترجع onStart سريعاً.
-    unawaited(_run());
+    unawaited(_run(starter));
   }
 
-  Future<void> _run() async {
+  /// تبدأ الخدمة قبل اكتمال التجهيز، لأن أندرويد 12 وما بعده يمنع بدءها بعد خروج
+  /// المستخدم. فتنتظر هنا ملف المهمة.
+  Future<bool> _waitForJob(ExportFiles files, TaskStarter starter) async {
+    // إعادة تشغيل من النظام: لا واجهة تكتب الملف.
+    final limit = starter == TaskStarter.system
+        ? Duration.zero
+        : const Duration(minutes: 2);
+    final clock = Stopwatch()..start();
+    while (!await files.job.exists()) {
+      if (_cancelled || _finished || clock.elapsed >= limit) return false;
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    return true;
+  }
+
+  Future<void> _run(TaskStarter starter) async {
     final files = await ExportFiles.open();
     try {
+      // أُعيد تشغيل الخدمة بعد أن انتهى التصدير.
+      if (await files.result.exists()) {
+        _finished = true;
+        await FlutterForegroundTask.stopService();
+        return;
+      }
+      if (!await _waitForJob(files, starter)) {
+        if (_finished) return;
+        return await _finish(
+          files,
+          _cancelled
+              ? {'type': 'cancelled'}
+              : {
+                  'type': 'failed',
+                  'message': 'أُغلق التطبيق قبل اكتمال التجهيز. أعد المحاولة.',
+                },
+        );
+      }
+      final runs = await files.runs.exists()
+          ? int.tryParse(await files.runs.readAsString()) ?? 0
+          : 0;
+      if (runs >= maxExportRuns) {
+        return await _finish(files, {
+          'type': 'failed',
+          'message': 'أغلق النظام التطبيق $runs مرات أثناء التصدير.',
+        });
+      }
+      await files.runs.writeAsString('${runs + 1}', flush: true);
       final job =
           jsonDecode(await files.job.readAsString()) as Map<String, dynamic>;
       final output = job['output'] as String;
@@ -187,6 +249,10 @@ class ExportTaskHandler extends TaskHandler {
   @override
   void onReceiveData(Object data) {
     if (data == cancelCommand) unawaited(_cancel());
+    if (data == abortCommand) {
+      _finished = true;
+      unawaited(FlutterForegroundTask.stopService());
+    }
   }
 
   @override

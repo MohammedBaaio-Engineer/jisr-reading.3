@@ -64,6 +64,11 @@ class ExportService extends ChangeNotifier {
       phase == ExportPhase.running ||
       phase == ExportPhase.cancelling;
 
+  bool get isFinished =>
+      phase == ExportPhase.done ||
+      phase == ExportPhase.failed ||
+      phase == ExportPhase.cancelled;
+
   /// تُستدعى مرة عند فتح التطبيق: تلتقط تصديراً ما زال يعمل أو انتهى في غيابنا.
   Future<void> attach() async {
     FlutterForegroundTask.addTaskDataCallback(_onTaskData);
@@ -92,8 +97,14 @@ class ExportService extends ChangeNotifier {
     } else if (await FlutterForegroundTask.isRunningService) {
       _set(ExportPhase.running);
     } else if (await files.job.exists()) {
-      await files.job.delete();
-      _fail('توقّف التصدير السابق قبل أن يكتمل. أعد المحاولة.');
+      // أغلق النظام التطبيق في منتصف التصدير: نكمله من جديد.
+      final started = await _startService();
+      if (started is ServiceRequestFailure) {
+        await files.job.delete();
+        _fail('توقّف التصدير السابق قبل أن يكتمل. أعد المحاولة.');
+      } else if (!isFinished) {
+        _set(ExportPhase.running);
+      }
     }
   }
 
@@ -103,6 +114,7 @@ class ExportService extends ChangeNotifier {
     outputPath = null;
     error = errorDetails = '';
     _set(ExportPhase.preparing);
+    var serviceStarted = false;
     try {
       if (await FlutterForegroundTask.isRunningService) {
         throw const ExportException('هناك تصدير آخر يعمل الآن.');
@@ -117,9 +129,16 @@ class ExportService extends ChangeNotifier {
       }
 
       final files = await ExportFiles.open();
-      for (final f in [files.result, files.job]) {
+      await _askBattery(files);
+      for (final f in [files.result, files.job, files.runs]) {
         if (await f.exists()) await f.delete();
       }
+      // قبل التجهيز لا بعده: لو خرج المستخدم الآن لمنع أندرويد بدء الخدمة.
+      final started = await _startService();
+      if (started case ServiceRequestFailure(error: final e)) {
+        throw ExportException('تعذّر تشغيل خدمة التصدير.', '$e');
+      }
+      serviceStarted = true;
       final outDir = Directory(p.join(files.dir.path, 'out'));
       if (await outDir.exists()) await outDir.delete(recursive: true);
       await outDir.create(recursive: true);
@@ -138,15 +157,25 @@ class ExportService extends ChangeNotifier {
         clipPath: files.clip.path,
         output: output,
       );
-      await files.job.writeAsString(
-        jsonEncode({
-          'steps': [for (final s in steps) s.toJson()],
-          'output': output,
-        }),
-        flush: true,
-      );
+      // أُلغي من الإشعار أثناء التجهيز.
+      if (phase != ExportPhase.preparing) return;
+      await files.writeJob({
+        'steps': [for (final s in steps) s.toJson()],
+        'output': output,
+      });
+      // قد تصل نتيجة الخدمة قبل هذا السطر.
+      if (phase == ExportPhase.preparing) _set(ExportPhase.running);
+    } catch (e) {
+      if (serviceStarted) FlutterForegroundTask.sendDataToTask(abortCommand);
+      if (isFinished) return;
+      e is ExportException
+          ? _fail(e.message, e.details)
+          : _fail('تعذّر تجهيز التصدير.', '$e');
+    }
+  }
 
-      final started = await FlutterForegroundTask.startService(
+  Future<ServiceRequestResult> _startService() =>
+      FlutterForegroundTask.startService(
         serviceId: 701,
         serviceTypes: [ForegroundServiceTypes.dataSync],
         notificationTitle: 'جارٍ تصدير الدرس',
@@ -159,16 +188,19 @@ class ExportService extends ChangeNotifier {
         ],
         callback: exportTaskEntry,
       );
-      if (started case ServiceRequestFailure(error: final e)) {
-        await files.job.delete();
-        throw ExportException('تعذّر تشغيل خدمة التصدير.', '$e');
-      }
-      // قد تصل نتيجة الخدمة قبل هذا السطر.
-      if (phase == ExportPhase.preparing) _set(ExportPhase.running);
-    } on ExportException catch (e) {
-      _fail(e.message, e.details);
+
+  /// هواتف كثيرة توقف التطبيق في الخلفية لتوفير البطارية. يُسأل المستخدم مرة
+  /// واحدة، ورفضه لا يمنع التصدير.
+  Future<void> _askBattery(ExportFiles files) async {
+    if (await files.askedBattery.exists() ||
+        await FlutterForegroundTask.isIgnoringBatteryOptimizations) {
+      return;
+    }
+    await files.askedBattery.create();
+    try {
+      await FlutterForegroundTask.requestIgnoreBatteryOptimization();
     } catch (e) {
-      _fail('تعذّر تجهيز التصدير.', '$e');
+      debugPrint('battery request failed: $e');
     }
   }
 
@@ -182,7 +214,7 @@ class ExportService extends ChangeNotifier {
   Future<void> acknowledge() async {
     if (isBusy) return;
     final files = await ExportFiles.open();
-    for (final f in [files.result, files.job]) {
+    for (final f in [files.result, files.job, files.runs]) {
       if (await f.exists()) await f.delete();
     }
     _set(ExportPhase.idle);
@@ -333,7 +365,10 @@ class ExportService extends ChangeNotifier {
       case 'cancelled':
         _set(ExportPhase.cancelled);
       case 'failed':
-        _fail('فشل التصدير.', m['details'] as String);
+        _fail(
+          m['message'] as String? ?? 'فشل التصدير.',
+          m['details'] as String? ?? '',
+        );
     }
   }
 

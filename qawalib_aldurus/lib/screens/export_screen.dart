@@ -48,7 +48,16 @@ class ExportScreen extends StatelessWidget {
 
     switch (s.phase) {
       case ExportPhase.preparing:
-        return [title('جارٍ التحضير…'), gap, const LinearProgressIndicator()];
+        return [
+          title('جارٍ التحضير…'),
+          gap,
+          const LinearProgressIndicator(),
+          gap,
+          const Text(
+            'ابقَ هنا لحظات، ثم يمكنك مغادرة التطبيق.',
+            textAlign: TextAlign.center,
+          ),
+        ];
       case ExportPhase.running:
       case ExportPhase.cancelling:
         final cancelling = s.phase == ExportPhase.cancelling;

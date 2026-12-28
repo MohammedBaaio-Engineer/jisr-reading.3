@@ -169,6 +169,8 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
           _shape = _shape.copyWith(
             seed: n,
             key: () => colorAt(widget.base.pixels, n),
+            // داخل الإطار الملموس فقط، إلا إن طلب المستخدم كل المناطق.
+            everywhere: _shape.seed != null && _shape.everywhere,
           );
         });
         _runChroma(announceFailure: true);
@@ -390,8 +392,9 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
   // ---- الواجهة ----
 
   String get _hint => switch (_shape.kind) {
-    ShapeKind.chroma when _shape.isValid => 'المربعات هي المنطقة الشفافة، والفيديو يظهر تحتها. المس لوناً آخر لتغييرها.',
-    ShapeKind.chroma => 'المس اللون الذي تريد أن يصير شفافاً.',
+    ShapeKind.chroma when _shape.isValid =>
+      'المربعات هي المنطقة الشفافة. المس داخل أي إطار ليصير لونه وحده شفافاً.',
+    ShapeKind.chroma => 'المس داخل الإطار ليصير لونه شفافاً، ويبقى ما خارجه.',
     ShapeKind.rect || ShapeKind.ellipse =>
       'اسحب المقابض لضبط الحدود، أو اسحب من الداخل لنقل الشكل.',
     ShapeKind.polygon when !_shape.closed =>
@@ -501,7 +504,7 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
                     ),
                     if (_shape.seed != null)
                       FilterChip(
-                        label: const Text('كل المناطق المشابهة'),
+                        label: const Text('هذا اللون في كل الصورة'),
                         selected: _shape.everywhere,
                         onSelected: (v) {
                           _remember();

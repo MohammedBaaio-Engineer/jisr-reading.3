@@ -280,6 +280,84 @@ void main() {
       expect(m.rgb.sublist(o, o + 3), [212, 170, 70]);
     });
 
+    // إطار ذهبي على خلفية بنفس لون ما بداخله.
+    PixelImage framed(bool Function(double x, double y) line, {int s = 1}) =>
+        paint(300 * s, 200 * s, (x, y) {
+          return line(x / s - 150, y / s - 100) ? gold : (245, 245, 240);
+        });
+    final frames = <String, bool Function(double, double)>{
+      'دائرة': (x, y) => (math.sqrt(x * x + y * y) - 70).abs() < 3,
+      'مربع': (x, y) => (math.max(x.abs(), y.abs()) - 60).abs() < 3,
+      'معيّن': (x, y) => (x.abs() + y.abs() - 85).abs() < 4,
+      'نجمة': (x, y) {
+        final a = math.atan2(y, x), r = math.sqrt(x * x + y * y);
+        return (r - 60 - 18 * math.cos(8 * a)).abs() < 5;
+      },
+    };
+    const touch = ShapeSpec(
+      kind: ShapeKind.chroma,
+      box: Rect.zero,
+      key: 0xF5F5F0,
+      seed: Offset(0.5, 0.5),
+      everywhere: false,
+    );
+
+    for (final f in frames.entries) {
+      test('${f.key}: يزول اللون داخل الإطار وتبقى الخلفية', () {
+        for (final broken in [false, true]) {
+          for (final scale in [1, 3]) {
+            // انقطاع بعرض 3 بكسل في أعلى الإطار.
+            final img = framed(
+              (x, y) => f.value(x, y) && !(broken && y < 0 && x.abs() < 1.5),
+              s: scale,
+            );
+            final m = chromaMatte(img, ChromaKey.of(touch))!;
+            double at(int x, int y) =>
+                m.cover[y * scale * img.width + x * scale];
+            expect(at(150, 100), 1);
+            expect(at(150, 130), 1);
+            for (final (x, y) in [(5, 5), (290, 100), (150, 5), (20, 190)]) {
+              expect(at(x, y), 0, reason: 'انقطاع=$broken مقياس=$scale');
+            }
+          }
+        }
+        // والتحديد التلقائي يختار ما داخل الإطار.
+        final auto = detect(framed(f.value));
+        expect(auto.box.left, greaterThan(0.1));
+        expect(auto.box.right, lessThan(0.9));
+      });
+    }
+
+    test('خلفية خضراء أو شفافة مع إطار: التلقائي يختار ما داخله', () {
+      final g = paint(300, 200, (x, y) {
+        final d = math.max((x - 150).abs(), (y - 100).abs());
+        return d > 57 && d < 63 ? gold : green;
+      });
+      expect(detect(g).box.width * 300, closeTo(118, 8));
+      final clear = paint(300, 200, (x, y) => gold);
+      for (var i = 0; i < 300 * 200; i++) {
+        final d = math.max((i % 300 - 150).abs(), (i ~/ 300 - 100).abs());
+        if (d <= 57 || d >= 63) clear.rgba.setAll(i * 4, [0, 0, 0, 0]);
+      }
+      final s = detect(clear);
+      expect(s.key, isNull);
+      expect(s.box.width * 300, closeTo(118, 8));
+    });
+
+    test('حرف مجوّف داخل الإطار: عينه تصير شفافة مثل ما حوله', () {
+      final img = framed((x, y) {
+        final d = math.max(x.abs(), y.abs());
+        return (d - 60).abs() < 3 || (d - 10).abs() < 3;
+      });
+      final m = chromaMatte(
+        img,
+        ChromaKey.of(touch.copyWith(seed: const Offset(0.5, 0.65))),
+      )!;
+      expect(m.cover[100 * 300 + 150], 1);
+      expect(m.cover[100 * 300 + 160], 0);
+      expect(m.cover[5 * 300 + 5], 0);
+    });
+
     test('منطقة متصلة واحدة مقابل كل المناطق', () {
       final two = paint(200, 100, (x, y) {
         final inY = y >= 20 && y < 80;
