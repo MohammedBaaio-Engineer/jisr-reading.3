@@ -1,0 +1,33 @@
+name: qawalib_aldurus
+description: "تركيب فيديو الدروس داخل قوالب مصوّرة وتصديره MP4"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  ffmpeg_kit_flutter_new: ^6.0.2
+  flutter:
+    sdk: flutter
+  flutter_foreground_task: ^11.0.3
+  flutter_local_notifications: ^23.2.0
+  gal: ^3.0.2
+  image_picker: ^1.2.4
+  material_ui: ^1.1.0
+  path: ^1.9.1
+  path_provider: ^2.1.7
+  share_plus: ^13.3.1
+  video_player: ^2.14.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  image_picker_platform_interface: ^2.11.2
+  video_player_platform_interface: ^6.9.0
+
+flutter:
+  uses-material-design: true
+  shaders:
+    - shaders/sharpen.frag
