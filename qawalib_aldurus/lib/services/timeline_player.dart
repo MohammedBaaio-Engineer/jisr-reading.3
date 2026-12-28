@@ -33,7 +33,7 @@ class TimelinePlayer extends ChangeNotifier {
   Timer? _timer;
   bool _busy = false;
   bool _disposed = false;
-  int _loop = 0;
+  int _segment = 0, _soundSegment = 0;
   DateTime _lastFix = DateTime(0);
 
   /// يستبدل مشغّل الصوت المضاف. يصير هذا الكائن مسؤولاً عن إغلاقه.
@@ -46,11 +46,12 @@ class TimelinePlayer extends ChangeNotifier {
     await seek(_position);
   }
 
-  Future<void> update(Montage m) async {
+  /// [at] موضع المؤشر بعد التعديل؛ null = يبقى مكانه.
+  Future<void> update(Montage m, {int? at}) async {
     _montage = m;
     plan = MontagePlan.of(m, video.value.duration.inMilliseconds);
     await _applyLevels();
-    await seek(math.min(_position, plan.totalMs - 1));
+    await seek(at ?? _position);
   }
 
   Future<void> _applyLevels() async {
@@ -114,7 +115,8 @@ class TimelinePlayer extends ChangeNotifier {
       do {
         _queued = null;
         final at = _position;
-        _loop = plan.loopAt(at);
+        _segment = plan.segmentAt(at);
+        _soundSegment = _soundSegmentAt(at);
         _clock.stop();
         final s = _sound;
         await Future.wait([
@@ -139,8 +141,19 @@ class TimelinePlayer extends ChangeNotifier {
     }
   }
 
-  int _soundAt(int t) => (_montage.sound?.startMs ?? 0) + t;
-  bool _inSound(int t) => t < (_montage.sound?.playableMs ?? 0);
+  (int, int) _locateSound(int t) {
+    final s = _montage.sound;
+    if (s == null) return (0, 0);
+    return locate(joinPieces(s.parts), math.max(0, t - s.delayMs));
+  }
+
+  int _soundAt(int t) => _locateSound(t).$2;
+  int _soundSegmentAt(int t) => _locateSound(t).$1;
+  bool _inSound(int t) {
+    final s = _montage.sound;
+    return s != null && t >= s.delayMs && t < s.endMs;
+  }
+
   bool _inClip(int t) => plan.loops || t < plan.playedMs;
 
   void _tick() {
@@ -155,22 +168,41 @@ class TimelinePlayer extends ChangeNotifier {
     final before = _position;
     _position = now;
     _notify();
-    if (plan.loopAt(now) != _loop) {
-      unawaited(_restartClip());
+    if (_inClip(before) && !_inClip(now)) unawaited(video.pause());
+    if (_inSound(before) != _inSound(now)) {
+      unawaited(_inSound(now) ? _sound?.play() : _sound?.pause());
+    }
+    if (plan.segmentAt(now) != _segment ||
+        _soundSegmentAt(now) != _soundSegment) {
+      unawaited(_jump(now));
       return;
     }
-    if (_inClip(before) && !_inClip(now)) unawaited(video.pause());
-    if (_inSound(before) && !_inSound(now)) unawaited(_sound?.pause());
     _fixDrift(now);
   }
 
-  /// بداية تكرار جديد: نعيد الفيديو وحده ولا نقطع الصوت المضاف.
-  Future<void> _restartClip() async {
+  /// بداية جزء أو تكرار جديد: ننقل المشغّل المعني وحده ولا نقطع الآخر.
+  Future<void> _jump(int now) async {
     _busy = true;
     try {
-      _loop = plan.loopAt(_position);
-      await video.seekTo(Duration(milliseconds: plan.clipStart));
-      if (_playing && !_disposed) unawaited(video.play());
+      final segment = plan.segmentAt(now), soundSegment = _soundSegmentAt(now);
+      final s = _sound;
+      await Future.wait([
+        if (segment != _segment)
+          video
+              .seekTo(
+                Duration(
+                  milliseconds: plan.runs[segment % plan.runs.length].start,
+                ),
+              )
+              .then((_) {
+                if (_playing && !_disposed) unawaited(video.play());
+              }),
+        if (s != null && soundSegment != _soundSegment)
+          s.seekTo(Duration(milliseconds: _soundAt(now))),
+      ]);
+      _segment = segment;
+      _soundSegment = soundSegment;
+      _lastFix = DateTime.now();
     } finally {
       _busy = false;
     }
@@ -200,13 +232,21 @@ class TimelinePlayer extends ChangeNotifier {
         c.value.isPlaying &&
         (c.value.position.inMilliseconds - want).abs() > _drift;
     final s = _sound;
-    if (s != null && _inSound(now) && off(s, _soundAt(now))) {
+    // الموضع صفر يعني أن المشغّل لم يبلّغ عن موضعه بعد.
+    if (s != null &&
+        _inSound(now) &&
+        s.value.position > Duration.zero &&
+        off(s, _soundAt(now))) {
       // الصوت أولى بالاستمرار: نضبط الساعة عليه بدل تقطيعه.
       _lastFix = wall;
-      final real = s.value.position.inMilliseconds - _soundAt(0);
-      if (real > 0 && real < plan.totalMs) {
+      final real = now + s.value.position.inMilliseconds - _soundAt(now);
+      if (_inSound(real) &&
+          real < plan.totalMs &&
+          _soundSegmentAt(real) == _soundSegment) {
         _clockBase = real;
         _clock.reset();
+      } else {
+        unawaited(s.seekTo(Duration(milliseconds: _soundAt(now))));
       }
     } else if (_inClip(now) && off(video, plan.sourceAt(now))) {
       _lastFix = wall;

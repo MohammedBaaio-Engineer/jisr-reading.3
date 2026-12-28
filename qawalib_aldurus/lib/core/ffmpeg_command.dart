@@ -75,10 +75,11 @@ List<ExportStep> buildExportSteps(
       p.totalMs == p.playedMs &&
       sound == null &&
       (!original || m.volume == 1);
+  final from = p.runs.first.start;
   final video = [
     '-y',
-    if (p.clipStart > 0) ...['-ss', _sec(p.clipStart)],
-    if (p.isTrimmed) ...['-t', _sec(p.clipMs)],
+    if (from > 0) ...['-ss', _sec(from)],
+    if (p.isTrimmed) ...['-t', _sec(p.runs.last.end - from)],
     '-i',
     s.videoPath,
     ..._topInput(s),
@@ -110,17 +111,20 @@ List<ExportStep> buildExportSteps(
 
   final speed = p.speed;
   final time = [
+    ..._videoCuts(p.runs),
     if (speed != 1) 'setpts=PTS/${speed.toStringAsFixed(6)}',
     // التسريع يضاعف عدد الإطارات في الثانية؛ 30 تكفي.
     if (speed > 1) 'fps=30',
   ].join(',');
   final originalChain = [
+    ..._audioCuts(p.runs, 'o'),
     ..._tempo(speed),
     'volume=${m.originalVolume.toStringAsFixed(3)}',
   ].join(',');
+  final soundRuns = sound == null ? const <Piece>[] : joinPieces(sound.parts);
   final soundInput = sound == null
       ? const <String>[]
-      : ['-ss', _sec(sound.startMs), '-i', sound.path];
+      : ['-ss', _sec(soundRuns.first.start), '-i', sound.path];
 
   /// يخلط صوت الفيديو مع الصوت المضاف، ويكمل الباقي بالصمت.
   String mix(String original, String? sound) => [
@@ -132,8 +136,12 @@ List<ExportStep> buildExportSteps(
     ] else
       '${sound ?? original},apad[a]',
   ].join(';');
-  String soundChain(int input) =>
-      '[$input:a:0]volume=${sound!.volume.toStringAsFixed(3)}';
+  String soundChain(int input) => [
+    '[$input:a:0]atrim=end=${_sec(soundRuns.last.end - soundRuns.first.start)}',
+    ..._audioCuts(soundRuns, 's'),
+    if (sound!.delayMs > 0) 'adelay=${sound.delayMs}:all=1',
+    'volume=${sound.volume.toStringAsFixed(3)}',
+  ].join(',');
 
   if (!p.loops) {
     final freeze = p.freezeMs > 0
@@ -216,6 +224,36 @@ List<ExportStep> buildExportSteps(
       p.totalMs,
       1 - clipCost,
     ),
+  ];
+}
+
+/// يحذف ما بين الأجزاء ويقرّب ما بعدها. الأزمنة من بداية الجزء الأول.
+List<String> _videoCuts(List<Piece> runs) {
+  if (runs.length < 2) return const [];
+  final zero = runs.first.start;
+  return [
+    "select='${[for (final r in runs) 'gte(t,${_sec(r.start - zero)})*lt(t,${_sec(r.end - zero)})'].join('+')}'",
+    "setpts='PTS-(${[for (var i = 1; i < runs.length; i++) '${_sec(runs[i].start - runs[i - 1].end)}*gte(T,${_sec(runs[i].start - zero)})'].join('+')})/TB'",
+  ];
+}
+
+/// مثل [_videoCuts] للصوت، بدقة العينة، مع تلاشٍ قصير جداً يمنع الطقطقة عند
+/// موضع القص. [id] يميّز أسماء المسارات.
+List<String> _audioCuts(List<Piece> runs, String id) {
+  if (runs.length < 2) return const [];
+  final zero = runs.first.start, n = runs.length;
+  String names(String k) => [for (var i = 0; i < n; i++) '[$id$k$i]'].join();
+  return [
+    'aresample=async=1:first_pts=0',
+    [
+      'asplit=$n${names('a')}',
+      for (var i = 0; i < n; i++)
+        '[${id}a$i]atrim=${_sec(runs[i].start - zero)}:'
+            '${_sec(runs[i].end - zero)},asetpts=PTS-STARTPTS,'
+            'afade=t=in:d=0.01,'
+            'afade=t=out:st=${_sec(runs[i].length - 10)}:d=0.01[${id}b$i]',
+      '${names('b')}concat=n=$n:v=0:a=1',
+    ].join(';'),
   ];
 }
 

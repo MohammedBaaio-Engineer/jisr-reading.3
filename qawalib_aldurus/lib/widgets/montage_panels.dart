@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../models/montage.dart';
@@ -6,7 +8,7 @@ import '../theme.dart';
 import 'dialogs.dart';
 import 'effects_panel.dart';
 
-/// كتم الصوت الأصلي، وإضافة صوت بديل ومستواه وبدايته.
+/// كتم الصوت الأصلي، وإضافة صوت بديل ومستواه وقصّه ومكانه.
 class SoundPanel extends StatelessWidget {
   const SoundPanel({
     super.key,
@@ -15,6 +17,8 @@ class SoundPanel extends StatelessWidget {
     required this.onPickVideo,
     required this.onPickFile,
     required this.onRemove,
+    required this.onCut,
+    required this.videoMs,
   });
 
   final Montage value;
@@ -22,6 +26,12 @@ class SoundPanel extends StatelessWidget {
   final VoidCallback onPickVideo;
   final VoidCallback onPickFile;
   final VoidCallback onRemove;
+
+  /// يفتح الخط الزمني والصوت محدد.
+  final VoidCallback onCut;
+
+  /// مدة الفيديو في الناتج، لحدود شريط المكان.
+  final int videoMs;
 
   @override
   Widget build(BuildContext context) {
@@ -87,15 +97,18 @@ class SoundPanel extends StatelessWidget {
             onChanged: (v) =>
                 onChanged(value.copyWith(sound: () => s.copyWith(volume: v))),
           ),
-          if (s.durationMs > 1000)
-            _TimeRow(
-              label: 'يبدأ من',
-              ms: s.startMs,
-              max: s.durationMs - Montage.minClipMs,
-              onChanged: (v) => onChanged(
-                value.copyWith(sound: () => s.copyWith(startMs: v)),
-              ),
-            ),
+          _TimeRow(
+            label: 'يبدأ عند',
+            ms: s.delayMs,
+            max: math.max(videoMs, s.delayMs),
+            onChanged: (v) =>
+                onChanged(value.copyWith(sound: () => s.copyWith(delayMs: v))),
+          ),
+          OutlinedButton.icon(
+            onPressed: onCut,
+            icon: const Icon(Icons.content_cut),
+            label: const Text('قص الصوت'),
+          ),
         ],
       ],
     );

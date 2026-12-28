@@ -23,6 +23,9 @@ import 'timeline_player.dart';
 /// الملف المختار لا يحوي صوتاً.
 class NoSoundException implements Exception {}
 
+/// مقطع محدد على الخط الزمني: مساره ورقمه.
+typedef ClipRef = ({bool sound, int index});
+
 /// حالة شاشة التحرير: القالب، وصورته المصغّرة، والطبقة العليا، والفيديو.
 class EditorController extends ChangeNotifier {
   EditorController(this._template, {bool isNew = false}) : _dirty = isNew;
@@ -242,6 +245,7 @@ class EditorController extends ChangeNotifier {
     }
     if (_disposed) return next.dispose();
     final old = player;
+    _clearHistory();
     _montage = _montage.forNewVideo();
     final p = player = TimelinePlayer(next, _montage);
     videoPath = path;
@@ -280,10 +284,145 @@ class EditorController extends ChangeNotifier {
     thumbs = v;
   }
 
-  void setMontage(Montage m) {
-    _montage = m;
+  // ---- القص والتراجع ----
+
+  final _undo = <Montage>[], _redo = <Montage>[];
+  DateTime _lastChange = DateTime(0);
+  bool get canUndo => _undo.isNotEmpty;
+  bool get canRedo => _redo.isNotEmpty;
+
+  ClipRef? _selected;
+  ClipRef? get selected {
+    final s = _selected;
+    return s != null && s.index < piecesOf(sound: s.sound).length ? s : null;
+  }
+
+  void select(ClipRef? clip) {
+    _selected = clip;
     _notify();
-    unawaited(player?.update(m));
+  }
+
+  List<Piece> piecesOf({required bool sound}) => sound
+      ? _montage.sound?.parts ?? const []
+      : player?.plan.pieces ?? const [];
+
+  /// [step] يجعل التعديل خطوة تراجع مستقلة؛ بدونها تُجمع التعديلات المتلاحقة
+  /// كسحب الشرائط. [at] موضع المؤشر بعد التعديل.
+  void setMontage(Montage m, {bool step = false, int? at}) {
+    final now = DateTime.now();
+    if (step ||
+        _undo.isEmpty ||
+        now.difference(_lastChange).inMilliseconds > 700) {
+      _undo.add(_montage);
+      if (_undo.length > 60) _undo.removeAt(0);
+    }
+    _lastChange = step ? DateTime(0) : now;
+    _redo.clear();
+    _apply(m, at);
+  }
+
+  void _apply(Montage m, [int? at]) {
+    _montage = m;
+    final done = player?.update(m, at: at);
+    _notify();
+    unawaited(done);
+  }
+
+  void undo() => _travel(_undo, _redo);
+  void redo() => _travel(_redo, _undo);
+
+  void _travel(List<Montage> from, List<Montage> to) {
+    if (from.isEmpty) return;
+    to.add(_montage);
+    _lastChange = DateTime(0);
+    _apply(from.removeLast());
+  }
+
+  /// التراجع لا يعيد فتح الملفات، فيبدأ من جديد مع كل فيديو أو صوت.
+  void _clearHistory() {
+    _undo.clear();
+    _redo.clear();
+    _selected = null;
+  }
+
+  /// موضع المؤشر داخل أجزاء المسار موصولةً، أو null إن كان خارجها.
+  double? _cursor(bool sound) {
+    final p = player;
+    if (p == null) return null;
+    if (!sound) {
+      final inside = p.plan.loops || p.position < p.plan.playedMs;
+      return inside ? p.plan.clipAt(p.position) : null;
+    }
+    final s = _montage.sound;
+    if (s == null || p.position < s.delayMs || p.position >= s.endMs) {
+      return null;
+    }
+    return (p.position - s.delayMs).toDouble();
+  }
+
+  void _setPieces(bool sound, List<Piece> v, {int? at}) => setMontage(
+    sound
+        ? _montage.copyWith(sound: () => _montage.sound!.copyWith(pieces: v))
+        : _montage.copyWith(pieces: v),
+    step: true,
+    at: at,
+  );
+
+  /// يحدد الجزء الذي تحت المؤشر. يرجع false إن لم يكن تحته شيء.
+  bool selectAtCursor({required bool sound}) {
+    final at = _cursor(sound);
+    if (at == null) return false;
+    select((sound: sound, index: locate(piecesOf(sound: sound), at).$1));
+    return true;
+  }
+
+  /// يقسم الجزء عند المؤشر. يرجع false إن كان المؤشر خارجه أو على طرفه.
+  bool split({required bool sound}) {
+    final at = _cursor(sound);
+    if (at == null) return false;
+    final pieces = piecesOf(sound: sound), next = splitPieces(pieces, at);
+    if (next == null) return false;
+    _selected = (sound: sound, index: locate(pieces, at).$1 + 1);
+    _setPieces(sound, next);
+    return true;
+  }
+
+  /// يحذف من الجزء ما قبل المؤشر أو ما بعده.
+  bool trimAtCursor({required bool sound, required bool before}) {
+    final at = _cursor(sound);
+    if (at == null) return false;
+    final pieces = piecesOf(sound: sound);
+    final (i, ms) = locate(pieces, at);
+    final p = pieces[i];
+    final v = before ? Piece(ms, p.end) : Piece(p.start, ms);
+    if (v.length < minPieceMs || v == p) return false;
+    _selected = (sound: sound, index: i);
+    _setPieces(
+      sound,
+      [...pieces]..[i] = v,
+      // المؤشر يبقى على الصورة أو الصوت نفسه.
+      at: before ? _timeOf(sound, offsetOf(pieces, i)) : null,
+    );
+    return true;
+  }
+
+  int _timeOf(bool sound, int offset) => sound
+      ? _montage.sound!.delayMs + offset
+      : (offset / player!.plan.speed).round();
+
+  /// يحذف الجزء المحدد ويقرّب ما بعده. يرجع false إن كان الجزء الوحيد.
+  bool deleteSelected() {
+    final s = selected;
+    if (s == null) return false;
+    final pieces = piecesOf(sound: s.sound);
+    if (pieces.length < 2) return false;
+    _selected = null;
+    _setPieces(
+      s.sound,
+      [...pieces]..removeAt(s.index),
+      at: _timeOf(s.sound, offsetOf(pieces, s.index)),
+    );
+    return true;
   }
 
   /// يضيف صوتاً من ملف صوتي أو من فيديو آخر. أول إضافة تكتم الأصل وتجعل مدة
@@ -300,6 +439,7 @@ class EditorController extends ChangeNotifier {
     }
     final p = player;
     if (_disposed || p == null) return next.dispose();
+    _clearHistory();
     final first = _montage.sound == null;
     _montage = _montage.copyWith(
       sound: () => SoundTrack(path: path, name: name, durationMs: ms),
@@ -322,6 +462,7 @@ class EditorController extends ChangeNotifier {
   }
 
   Future<void> removeSound() async {
+    _clearHistory();
     _montage = _montage.copyWith(
       sound: () => null,
       muted: false,

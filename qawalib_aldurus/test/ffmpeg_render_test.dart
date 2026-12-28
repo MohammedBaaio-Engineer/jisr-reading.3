@@ -87,6 +87,7 @@ void main() {
     ),
     ShapeSpec shape = const ShapeSpec(kind: ShapeKind.rect, box: gapN),
     PixelImage? image,
+    String? video,
   }) {
     const size = Size(w * 1.0, h * 1.0);
     final b = shape.bounds;
@@ -105,7 +106,7 @@ void main() {
       ),
     );
     return ComposeSpec(
-      videoPath: '${dir.path}/in.mp4',
+      videoPath: video ?? '${dir.path}/in.mp4',
       topLayerPath: top,
       canvasWidth: w,
       canvasHeight: h,
@@ -380,12 +381,14 @@ void main() {
 
   // نغمة المصدر سعتها 1/8.
   const loud = 0.06, silent = 0.004;
-  SoundTrack sound({int startMs = 0}) => SoundTrack(
-    path: '${dir.path}/sound.m4a',
-    name: 'بديل',
-    durationMs: 5000,
-    startMs: startMs,
-  );
+  SoundTrack sound({List<Piece> pieces = const [], int delayMs = 0}) =>
+      SoundTrack(
+        path: '${dir.path}/sound.m4a',
+        name: 'بديل',
+        durationMs: 5000,
+        pieces: pieces,
+        delayMs: delayMs,
+      );
 
   test('الفيديو على اليمين ويذوب حدّه الداخلي في القالب', () {
     const side = SideLayout(VideoSide.right, width: 0.5, softness: 0.4);
@@ -440,7 +443,7 @@ void main() {
       Montage(
         length: LengthMode.repeat,
         repeats: 3,
-        sound: sound(startMs: 2000),
+        sound: sound(pieces: const [Piece(2000, 5000)]),
       ),
     );
     expect(seconds(f), closeTo(6, 0.1));
@@ -448,6 +451,87 @@ void main() {
     expect(tone(f, 440, 4.2, 5.8), greaterThan(loud));
     expect(tone(f, 2000, 1, 2.8), greaterThan(loud));
     expect(tone(f, 2000, 3.3, 5.8), lessThan(silent)); // انتهى المضاف
+  }, skip: skip);
+
+  // فيديو يتغير لونه ونغمته كل ثانية: أحمر 440، أخضر 880، أزرق 1320.
+  String colored() {
+    final f = '${dir.path}/colored.mp4';
+    if (File(f).existsSync()) return f;
+    final r = Process.runSync(ffmpeg, [
+      for (final (c, hz) in [('red', 440), ('lime', 880), ('blue', 1320)]) ...[
+        '-f', 'lavfi', '-i', 'color=c=$c:s=1280x720:r=25:d=1', //
+        '-f', 'lavfi', '-i', 'sine=frequency=$hz:sample_rate=48000:d=1', //
+      ],
+      '-filter_complex',
+      '[0:v][1:a][2:v][3:a][4:v][5:a]concat=n=3:v=1:a=1[v][a]',
+      '-map', '[v]', '-map', '[a]', //
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', f, //
+    ]);
+    expect(r.exitCode, 0, reason: '${r.stderr}');
+    return f;
+  }
+
+  test('حذف الوسط: تختفي الصورة والصوت معاً، ومع التكرار والسرعة', () {
+    const pieces = [Piece(0, 1000), Piece(2000, 3000)];
+    int main(Uint8List f) {
+      final c = f.sublist((200 * w + 200) * 3, (200 * w + 200) * 3 + 3);
+      return c.indexOf(c.reduce(math.max));
+    }
+
+    final once = export(
+      'middle',
+      spec('middle', const Effects(), video: colored()),
+      const Montage(pieces: pieces),
+      sourceMs: 3000,
+    );
+    expect(seconds(once), closeTo(2, 0.08));
+    expect([0.1, 0.9, 1.1, 1.9].map((t) => main(frameAt(once, t))), [
+      0, 0, 2, 2, //
+    ]);
+    expect(tone(once, 440, 0.1, 0.9), greaterThan(loud));
+    expect(tone(once, 1320, 1.1, 1.9), greaterThan(loud));
+    expect(tone(once, 880, 0, 2), lessThan(silent));
+
+    final loop = export(
+      'middle_loop',
+      spec('middle_loop', const Effects(), video: colored()),
+      const Montage(
+        pieces: pieces,
+        speed: 2,
+        length: LengthMode.repeat,
+        repeats: 3,
+      ),
+      sourceMs: 3000,
+    );
+    expect(seconds(loop), closeTo(3, 0.08));
+    expect([0.2, 0.8, 1.2, 1.8, 2.8].map((t) => main(frameAt(loop, t))), [
+      0, 2, 0, 2, 2, //
+    ]);
+    expect(tone(loop, 1320, 2.6, 2.9), greaterThan(loud));
+  }, skip: skip);
+
+  test('صوت مضاف مقصوص من وسطه ومتأخر عن البداية', () {
+    final f = export(
+      'sound_cut',
+      spec('sound_cut', const Effects(), video: colored()),
+      Montage(
+        muted: true,
+        sound: SoundTrack(
+          path: colored(),
+          name: 's',
+          durationMs: 3000,
+          pieces: const [Piece(200, 1000), Piece(2000, 2700)],
+          delayMs: 500,
+        ),
+      ),
+      sourceMs: 3000,
+    );
+    expect(seconds(f), closeTo(3, 0.08));
+    expect(tone(f, 440, 0, 0.45), lessThan(silent));
+    expect(tone(f, 440, 0.55, 1.25), greaterThan(loud));
+    expect(tone(f, 1320, 1.35, 1.95), greaterThan(loud));
+    expect(tone(f, 880, 0, 3), lessThan(silent));
+    expect(tone(f, 1320, 2.1, 3), lessThan(silent));
   }, skip: skip);
 
   test('إبطاء وتثبيت آخر صورة وقص وتسريع', () {
@@ -475,7 +559,7 @@ void main() {
     final cut = export(
       'cut',
       s('cut'),
-      const Montage(trimStart: 500, trimEnd: 1700, speed: 2, volume: 0.5),
+      const Montage(pieces: [Piece(500, 1700)], speed: 2, volume: 0.5),
     );
     expect(seconds(cut), closeTo(0.6, 0.1));
     near(frameAt(cut, 0.4), 200, 200, blue);

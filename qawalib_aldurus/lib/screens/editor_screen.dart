@@ -350,10 +350,16 @@ class _EditorScreenState extends State<EditorScreen>
     builder: (context, _) {
       final ready = _c.hasVideo && _c.template.shape.isValid;
       return PopScope(
-        canPop: !_c.dirty && _panel == null,
+        canPop: !_c.dirty && _panel == null && _c.selected == null,
         onPopInvokedWithResult: (didPop, _) {
           if (didPop) return;
-          _panel != null ? setState(() => _panel = null) : _leave();
+          if (_panel != null) {
+            setState(() => _panel = null);
+          } else if (_c.selected != null) {
+            _c.select(null);
+          } else {
+            _leave();
+          }
         },
         child: Scaffold(
           appBar: AppBar(
@@ -388,7 +394,11 @@ class _EditorScreenState extends State<EditorScreen>
                   ),
                 ),
                 if (_c.player case final player?)
-                  _Transport(key: ObjectKey(player), player: player),
+                  _Transport(
+                    key: ObjectKey(player),
+                    player: player,
+                    controller: _c,
+                  ),
                 // ارتفاع ثابت: لا تتحرك المعاينة عند فتح لوحة أو إغلاقها.
                 Material(
                   color: AppColors.surface,
@@ -431,7 +441,10 @@ class _EditorScreenState extends State<EditorScreen>
               ),
       ),
       const Divider(height: 1),
-      SizedBox(height: 75, child: _tools()),
+      SizedBox(
+        height: 75,
+        child: _c.selected == null ? _tools() : _clipTools(_c.selected!),
+      ),
     ],
   );
 
@@ -447,6 +460,7 @@ class _EditorScreenState extends State<EditorScreen>
           (Icons.format_shapes, 'الفراغ', image, () => _editShape()),
           (Icons.view_sidebar_outlined, 'جانبي', image, open(_Panel.side)),
           (Icons.movie_outlined, 'الفيديو', image, _pickVideo),
+          (Icons.content_cut, 'القص', video, () => _openCut(sound: false)),
           (Icons.crop, 'قص الإطار', video, _crop),
           (Icons.open_with, 'الموضع', video, open(_Panel.place)),
           (Icons.music_note, 'الصوت', video, open(_Panel.sound)),
@@ -460,6 +474,84 @@ class _EditorScreenState extends State<EditorScreen>
           _Tool(icon: icon, label: label, onTap: on ? action : null),
       ],
     );
+  }
+
+  /// يعيد الخط الزمني ويحدد الجزء الذي تحت المؤشر.
+  void _openCut({required bool sound}) {
+    if (!_c.selectAtCursor(sound: sound)) {
+      _c.select((sound: sound, index: 0));
+    }
+    setState(() => _panel = null);
+  }
+
+  /// أدوات الجزء المحدد. التقسيم والقص عند المؤشر الأبيض.
+  Widget _clipTools(ClipRef clip) {
+    final sound = clip.sound;
+    void need(bool done, String message) {
+      if (!done) showMessage(context, message);
+    }
+
+    void trim(bool before) => need(
+      _c.trimAtCursor(sound: sound, before: before),
+      'حرّك الخط الزمني حتى يقع المؤشر داخل المقطع.',
+    );
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'رجوع إلى الأدوات',
+          onPressed: () => _c.select(null),
+          icon: const Icon(Icons.keyboard_arrow_down),
+        ),
+        const VerticalDivider(width: 1, indent: 14, endIndent: 14),
+        Expanded(
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            children: [
+              for (final (icon, label, action) in [
+                (
+                  Icons.content_cut,
+                  'تقسيم',
+                  () => need(
+                    _c.split(sound: sound),
+                    'حرّك الخط الزمني حتى يقع المؤشر حيث تريد التقسيم.',
+                  ),
+                ),
+                (Icons.delete_outline, 'حذف', () => _deleteClip(sound)),
+                (Icons.first_page, 'حذف ما قبله', () => trim(true)),
+                (Icons.last_page, 'حذف ما بعده', () => trim(false)),
+                if (sound)
+                  (
+                    Icons.music_note,
+                    'الصوت',
+                    () => setState(() => _panel = _Panel.sound),
+                  )
+                else ...[
+                  (
+                    Icons.open_with,
+                    'الموضع',
+                    () => setState(() => _panel = _Panel.place),
+                  ),
+                  (
+                    Icons.speed,
+                    'السرعة',
+                    () => setState(() => _panel = _Panel.speed),
+                  ),
+                ],
+              ])
+                _Tool(icon: icon, label: label, onTap: action),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _deleteClip(bool sound) {
+    if (_c.deleteSelected()) return;
+    sound
+        ? _removeSound()
+        : showMessage(context, 'هذا الجزء الوحيد. قسّمه أولاً ثم احذف جزءاً.');
   }
 
   Widget _openPanel(_Panel panel) {
@@ -501,6 +593,8 @@ class _EditorScreenState extends State<EditorScreen>
                 onPickVideo: _pickSoundFromVideo,
                 onPickFile: _pickSoundFile,
                 onRemove: _removeSound,
+                onCut: () => _openCut(sound: true),
+                videoMs: player!.plan.playedMs,
               ),
               _Panel.length => LengthPanel(
                 value: _c.montage,
@@ -634,7 +728,13 @@ class _Tool extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 24, color: color),
+              // الزمن يسير من اليسار، فلا تُعكس أيقونات القص.
+              Icon(
+                icon,
+                size: 24,
+                color: color,
+                textDirection: TextDirection.ltr,
+              ),
               const SizedBox(height: 6),
               Text(label, style: TextStyle(fontSize: 11, color: color)),
             ],
@@ -647,7 +747,8 @@ class _Tool extends StatelessWidget {
 
 /// الوقت وزر التشغيل بين المعاينة والخط الزمني.
 class _Transport extends StatelessWidget {
-  const _Transport({super.key, required this.player});
+  const _Transport({super.key, required this.player, required this.controller});
+  final EditorController controller;
   final TimelinePlayer player;
 
   @override
@@ -679,10 +780,25 @@ class _Transport extends StatelessWidget {
             ),
             Align(
               alignment: Alignment.centerRight,
-              child: IconButton(
-                tooltip: 'إلى البداية',
-                onPressed: () => player.seek(0),
-                icon: const Icon(Icons.replay, size: 20),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'إلى البداية',
+                    onPressed: () => player.seek(0),
+                    icon: const Icon(Icons.skip_previous, size: 20),
+                  ),
+                  IconButton(
+                    tooltip: 'تراجع',
+                    onPressed: controller.canUndo ? controller.undo : null,
+                    icon: const Icon(Icons.undo, size: 20),
+                  ),
+                  IconButton(
+                    tooltip: 'إعادة',
+                    onPressed: controller.canRedo ? controller.redo : null,
+                    icon: const Icon(Icons.redo, size: 20),
+                  ),
+                ],
               ),
             ),
           ],

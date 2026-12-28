@@ -602,7 +602,7 @@ void main() {
     );
     await settle(t, 1);
     final view = t.widget<TimelineView>(find.byType(TimelineView));
-    final start = view.controller.montage.trimStart;
+    final start = view.player.plan.pieces.first.start;
     final k = line.width * 1.2 / 187000;
     expect(start, closeTo(80 / k, 25 / k));
     expect(view.player.plan.totalMs, 187000 - start);
@@ -616,10 +616,125 @@ void main() {
     );
     await settle(t, 1);
     expect(view.player.position, greaterThan(10000));
-    expect(view.controller.montage.trimStart, start);
+    expect(view.player.plan.pieces.first.start, start);
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
     await settle(t, 1);
+  });
+
+  testWidgets('قص مرن: تقسيم وحذف من الوسط وتراجع، للفيديو والصوت', (t) async {
+    phone(t);
+    ImagePickerPlatform.instance = FakePicker('');
+    final tpl = await template(t, 'e');
+    await t.pumpWidget(app(EditorScreen(template: tpl)));
+    await settle(t);
+    await t.tap(find.text('إضافة فيديو الشيخ'));
+    await settle(t);
+    await tool(t, 'الصوت');
+    await t.tap(find.text('صوت من فيديو آخر'));
+    await settle(t);
+    await t.tap(find.byTooltip('تم'));
+    await settle(t, 1);
+    await t.tap(find.byTooltip('إيقاف'));
+    await settle(t, 1);
+    final view = t.widget<TimelineView>(find.byType(TimelineView));
+    final c = view.controller, p = view.player;
+    List<Piece> video() => c.piecesOf(sound: false);
+
+    await p.seek(60000);
+    await tool(t, 'القص');
+    await settle(t, 1);
+    expect(c.selected, (sound: false, index: 0));
+    await t.tap(find.text('تقسيم'));
+    await settle(t, 1);
+    await p.seek(90000);
+    await t.tap(find.text('تقسيم'));
+    await settle(t, 1);
+    expect(video().length, 3);
+    // لمس الجزء الأوسط يحدده.
+    await p.seek(75000);
+    await t.pump();
+    final line = t.getRect(find.byType(TimelineView));
+    await t.tapAt(Offset(line.center.dx + 3, line.top + 80));
+    await settle(t, 1);
+    expect(c.selected, (sound: false, index: 1));
+    await capture(t, '21_split');
+    await t.tap(find.text('حذف'));
+    await settle(t, 1);
+    expect(video(), const [Piece(0, 60000), Piece(90000, 187000)]);
+    expect(p.position, 60000);
+    expect(fake.log, contains('seek 1 90000'));
+    await capture(t, '22_deleted');
+    await t.tap(find.byTooltip('تراجع'));
+    await settle(t, 1);
+    expect(video().length, 3);
+    await t.tap(find.byTooltip('إعادة'));
+    await settle(t, 1);
+    expect(video().length, 2);
+
+    // الصوت: قص ما قبل المؤشر ثم نقله بالضغط المطوّل.
+    await p.seek(20000);
+    await t.pump();
+    final onSound = Offset(line.center.dx + 20, line.top + 130);
+    await t.tapAt(onSound);
+    await settle(t, 1);
+    expect(c.selected, (sound: true, index: 0));
+    await t.tap(find.text('حذف ما قبله'));
+    await settle(t, 1);
+    expect(c.montage.sound!.parts, const [Piece(20000, 300000)]);
+    await capture(t, '23_sound_cut');
+    final g = await t.startGesture(onSound);
+    await t.pump(const Duration(milliseconds: 700));
+    await g.moveBy(const Offset(50, 0));
+    await t.pump();
+    await g.up();
+    await settle(t, 1);
+    expect(c.montage.sound!.delayMs, greaterThan(5000));
+    expect(p.plan.totalMs, 280000 + c.montage.sound!.delayMs);
+    await capture(t, '24_sound_moved');
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+    await settle(t, 1);
+  });
+
+  testWidgets('المعاينة تقفز فوق المحذوف وتبدأ الصوت المتأخر في وقته', (
+    t,
+  ) async {
+    fake
+      ..duration = const Duration(seconds: 3)
+      ..soundDuration = const Duration(seconds: 3);
+    await t.runAsync(() async {
+      VideoPlayerController open(String n) =>
+          VideoPlayerController.file(File(n));
+      final video = open('/v.mp4'), sound = open('/s.m4a');
+      await video.initialize();
+      await sound.initialize();
+      final p = TimelinePlayer(
+        video,
+        const Montage(
+          pieces: [Piece(0, 500), Piece(2000, 3000)],
+          sound: SoundTrack(
+            path: '/s',
+            name: 's',
+            durationMs: 3000,
+            pieces: [Piece(100, 400), Piece(1500, 3000)],
+            delayMs: 300,
+          ),
+        ),
+      );
+      await p.setSound(sound);
+      fake.log.clear();
+      await p.play();
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      expect(fake.log, isNot(contains('play 2')));
+      await Future<void>.delayed(const Duration(milliseconds: 750));
+      await p.pause();
+      expect(fake.log.where((l) => l == 'seek 1 2000').length, 1);
+      expect(fake.log, contains('play 2'));
+      final jumps = fake.log.where((l) => l.startsWith('seek 2 15'));
+      expect(jumps.length, 1);
+      p.dispose();
+    });
   });
 
   testWidgets('المعاينة تعيد المقطع مع كل تكرار ولا تقطع الصوت', (t) async {

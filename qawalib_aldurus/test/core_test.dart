@@ -458,14 +458,14 @@ void main() {
       path: 'a',
       name: 'a',
       durationMs: 65000,
-      startMs: 5000,
+      pieces: [Piece(5000, 65000)],
     );
 
     test('المقطع كما هو، والقص، والسرعة', () {
       final p = MontagePlan.of(const Montage(), 10000);
       expect((p.totalMs, p.loops, p.isTrimmed), (10000, false, false));
       final q = MontagePlan.of(
-        const Montage(trimStart: 2000, trimEnd: 8000, speed: 2),
+        const Montage(pieces: [Piece(2000, 8000)], speed: 2),
         10000,
       );
       expect((q.totalMs, q.sourceAt(0), q.sourceAt(1000)), (3000, 2000, 4000));
@@ -487,6 +487,50 @@ void main() {
       expect(MontagePlan.of(m, 90000).loops, isFalse);
     });
 
+    test('تقسيم وحذف من الوسط: قفزة واحدة، والقسم وحده لا يقفز', () {
+      final two = splitPieces(const [Piece(0, 10000)], 4000)!;
+      expect(two, const [Piece(0, 4000), Piece(4000, 10000)]);
+      expect(joinPieces(two), const [Piece(0, 10000)]);
+      final three = splitPieces(two, 6000)!;
+      expect(splitPieces(three, 6100), isNull); // قريب جداً من الطرف
+      final p = MontagePlan.of(
+        Montage(
+          pieces: [three[0], three[2]],
+          speed: 2,
+          length: LengthMode.repeat,
+        ),
+        10000,
+      );
+      expect((p.playedMs, p.totalMs, p.isTrimmed), (4000, 8000, true));
+      expect([0, 1999, 2000, 3999, 4000, 6500].map(p.sourceAt), [
+        0, 3998, 6000, 9998, 0, 7000, //
+      ]);
+      expect([0, 1999, 2000, 4000, 6500].map(p.segmentAt), [0, 0, 1, 2, 3]);
+    });
+
+    test('أجزاء متداخلة أو خارج الملف تُصحّح، وتأخير الصوت يزيد المدة', () {
+      expect(
+        validPieces(const [
+          Piece(-5, 500),
+          Piece(300, 900),
+          Piece(950, 999),
+        ], 1000),
+        const [Piece(0, 500), Piece(500, 900)],
+      );
+      final s = sound.copyWith(
+        pieces: const [Piece(0, 1000), Piece(3000, 5000)],
+        delayMs: 2000,
+      );
+      expect((s.playableMs, s.endMs), (3000, 5000));
+      expect(
+        MontagePlan.of(
+          Montage(sound: s, length: LengthMode.sound),
+          900,
+        ).totalMs,
+        5000,
+      );
+    });
+
     test('عدد مرات ومدة محددة وقيم شاذة', () {
       final r = MontagePlan.of(
         const Montage(length: LengthMode.repeat, repeats: 4),
@@ -499,10 +543,10 @@ void main() {
       );
       expect(c.repeats, closeTo(7 / 3, 1e-9));
       final odd = MontagePlan.of(
-        const Montage(trimStart: 99999, trimEnd: 5, length: LengthMode.sound),
+        const Montage(pieces: [Piece(99999, 5)], length: LengthMode.sound),
         200,
       );
-      expect((odd.clipStart, odd.clipMs, odd.totalMs), (0, 200, 200));
+      expect((odd.pieces.first.start, odd.clipMs, odd.totalMs), (0, 200, 200));
     });
   });
 
