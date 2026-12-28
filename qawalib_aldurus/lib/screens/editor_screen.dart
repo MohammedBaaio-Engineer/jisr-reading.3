@@ -25,6 +25,7 @@ import '../widgets/side_panel.dart';
 import '../widgets/timeline_view.dart';
 import 'crop_screen.dart';
 import 'export_screen.dart';
+import 'place_screen.dart';
 import 'shape_editor_screen.dart';
 
 /// لوحات الأدوات التي تُفتح مكان الخط الزمني.
@@ -47,7 +48,7 @@ class EditorScreen extends StatefulWidget {
 
   final LessonTemplate template;
 
-  /// قالب جديد: نفتح تحديد الفراغ مباشرة.
+  /// صورة جديدة: نسأل عن مكان الفيديو أولاً.
   final bool isNew;
 
   @override
@@ -75,8 +76,23 @@ class _EditorScreenState extends State<EditorScreen>
       });
     }
     await _c.init();
-    if (widget.isNew && mounted && _c.base != null) {
-      await _editShape(detect: true);
+    if (widget.isNew && mounted) await _askPlace();
+  }
+
+  /// صورة جديدة: هل فيها إطار للشيخ أم يكون الفيديو جانبياً؟ الرجوع من تحديد
+  /// الإطار يعيد السؤال، والرجوع من السؤال يعيد إلى الرئيسية.
+  Future<void> _askPlace() async {
+    while (true) {
+      final base = _c.base;
+      if (base == null || !mounted) return;
+      final answer = await Navigator.push<PlaceAnswer>(
+        context,
+        MaterialPageRoute(builder: (_) => PlaceScreen(image: base.image)),
+      );
+      if (!mounted) return;
+      if (answer == null) return Navigator.pop(context);
+      if (answer.side case final side?) return _c.setSide(side);
+      if (await _editShape(detect: true)) return;
     }
   }
 
@@ -96,11 +112,12 @@ class _EditorScreenState extends State<EditorScreen>
 
   // ---- الأوامر ----
 
-  Future<void> _editShape({bool detect = false}) async {
+  /// يرجع true إن اعتمد المستخدم الشكل.
+  Future<bool> _editShape({bool detect = false}) async {
     final base = _c.base;
-    if (base == null) return;
+    if (base == null) return false;
     await _c.player?.pause();
-    if (!mounted) return;
+    if (!mounted) return false;
     final shape = await Navigator.push<ShapeSpec>(
       context,
       MaterialPageRoute(
@@ -111,7 +128,9 @@ class _EditorScreenState extends State<EditorScreen>
         ),
       ),
     );
-    if (shape != null && mounted) _c.setShape(shape);
+    if (shape == null || !mounted) return false;
+    _c.setShape(shape);
+    return true;
   }
 
   Future<void> _pickVideo() async {

@@ -14,6 +14,7 @@ import 'package:qawalib_aldurus/models/effects.dart';
 import 'package:qawalib_aldurus/models/lesson_template.dart';
 import 'package:qawalib_aldurus/models/montage.dart';
 import 'package:qawalib_aldurus/models/shape_spec.dart';
+import 'package:qawalib_aldurus/models/side_layout.dart';
 import 'package:qawalib_aldurus/models/video_framing.dart';
 import 'package:qawalib_aldurus/screens/editor_screen.dart';
 import 'package:qawalib_aldurus/screens/home_screen.dart';
@@ -469,6 +470,14 @@ void main() {
       updatedAt: DateTime(2026),
     );
     await t.pumpWidget(app(EditorScreen(template: tpl, isNew: true)));
+    await settle(t);
+    await capture(t, '25_question');
+    await t.tap(find.text('نعم، فيها إطار'));
+    await settle(t, 12);
+    // الرجوع من التحديد يعيد السؤال.
+    await t.tap(find.byType(BackButton).last);
+    await settle(t, 5);
+    await t.tap(find.text('نعم، فيها إطار'));
     await settle(t, 12);
     expect(find.text('تحديد الفراغ'), findsOneWidget);
     expect(find.textContaining('المربعات هي المنطقة الشفافة'), findsOneWidget);
@@ -504,6 +513,100 @@ void main() {
     await g.up();
     await t.pumpWidget(const SizedBox());
     await settle(t, 1);
+  });
+
+  testWidgets('صورة بلا إطار: السؤال ثم الجهة ثم المحرر جاهز', (t) async {
+    phone(t);
+    ImagePickerPlatform.instance = FakePicker('');
+    final base = await template(t, 'plain');
+    final tall = '${dir.path}/tall.png';
+    await t.runAsync(
+      () => writeTemplate(tall, const Color(0xFF14B43C), w: 270),
+    );
+    for (final (image, w, side) in [
+      (base.imagePath, 640, VideoSide.left),
+      (tall, 270, VideoSide.right),
+    ]) {
+      final tpl = LessonTemplate(
+        id: '',
+        name: 'قالب جديد',
+        imagePath: image,
+        width: w,
+        height: 480,
+        updatedAt: DateTime(2026),
+      );
+      await t.pumpWidget(
+        app(EditorScreen(key: ValueKey(w), template: tpl, isNew: true)),
+      );
+      await settle(t);
+      expect(find.text('هل في الصورة إطار للشيخ؟'), findsOneWidget);
+      await t.tap(find.text('لا، ليس فيها إطار'));
+      await settle(t, 5);
+      expect(find.text('يمين الصورة ✓'), findsOneWidget);
+      if (side == VideoSide.left) {
+        // الرجوع خطوة واحدة إلى السؤال.
+        await t.tap(find.byType(BackButton).last);
+        await settle(t, 5);
+        await t.tap(find.text('لا، ليس فيها إطار'));
+        await settle(t, 5);
+        await t.tap(find.text('يسار الصورة'));
+        await t.pump();
+      }
+      await capture(t, '26_side_$w');
+      await t.tap(find.text('التالي'));
+      await settle(t, 3);
+      final c = t
+          .widget<CompositePreview>(find.byType(CompositePreview))
+          .controller;
+      expect(c.side?.side, side);
+      await t.tap(find.text('إضافة فيديو الشيخ'));
+      await settle(t);
+      await capture(t, '27_side_editor_$w');
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+      await settle(t, 1);
+    }
+  });
+
+  testWidgets('الرجوع من السؤال يلغي الصورة الجديدة، وشاشة صغيرة بخط كبير', (
+    t,
+  ) async {
+    t.view
+      ..physicalSize = const Size(320, 568)
+      ..devicePixelRatio = 1;
+    t.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(t.view.reset);
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    final saved = await template(t, 'back');
+    await t.pumpWidget(
+      app(
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute<void>(
+                builder: (_) => EditorScreen(template: saved, isNew: true),
+              ),
+            ),
+            child: const Text('افتح'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('افتح'));
+    await settle(t);
+    await t.ensureVisible(find.text('لا، ليس فيها إطار'));
+    await t.pump();
+    await t.tap(find.text('لا، ليس فيها إطار'));
+    await settle(t, 5);
+    expect(find.text('التالي'), findsOneWidget);
+    await t.tap(find.byType(BackButton).last);
+    await settle(t, 5);
+    await t.tap(find.byType(BackButton).last);
+    await settle(t, 5);
+    expect(find.text('افتح'), findsOneWidget);
+    expect(find.byType(EditorScreen), findsNothing);
+    expect(t.takeException(), isNull);
   });
 
   testWidgets('جانبي: يمين ثم يسار ثم الرجوع إلى الفراغ السابق', (t) async {
