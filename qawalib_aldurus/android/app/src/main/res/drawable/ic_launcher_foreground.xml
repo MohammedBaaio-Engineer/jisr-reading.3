@@ -3,11 +3,12 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- بطاقة درس، وفيها نافذة دائرية للفيديو وسطران للعنوان. -->
     <path
-        android:fillColor="#FFF3D58A"
+        android:fillColor="#FF141414"
         android:fillType="evenOdd"
-        android:pathData="M34,78V50C34,38 46,32 54,26C62,32 74,38 74,50V78ZM39,73H69V50C69,42 61,37.5 54,32.5C47,37.5 39,42 39,50Z" />
+        android:pathData="M38,24H70A7,7 0,0 1,77 31V77A7,7 0,0 1,70 84H38A7,7 0,0 1,31 77V31A7,7 0,0 1,38 24ZM54,31A15.5,15.5 0,1 0,54 62A15.5,15.5 0,1 0,54 31ZM42,67.5A2,2 0,0 0,42 71.5H66A2,2 0,0 0,66 67.5ZM47,75A2,2 0,0 0,47 79H61A2,2 0,0 0,61 75Z" />
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M49,48L63,57L49,66Z" />
+        android:fillColor="#FF141414"
+        android:pathData="M49.5,38.2L62,46.5L49.5,54.8Z" />
 </vector>

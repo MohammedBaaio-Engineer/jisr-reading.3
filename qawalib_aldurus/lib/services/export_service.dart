@@ -13,10 +13,13 @@ import 'package:gal/gal.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../core/chroma.dart';
 import '../core/ffmpeg_command.dart';
 import '../core/placement.dart';
 import '../core/top_layer.dart';
 import '../models/lesson_template.dart';
+import '../models/montage.dart';
+import '../models/shape_spec.dart';
 import 'export_task.dart';
 import 'image_loader.dart';
 
@@ -94,7 +97,7 @@ class ExportService extends ChangeNotifier {
     }
   }
 
-  Future<void> start(LessonTemplate t, SourceVideo video) async {
+  Future<void> start(LessonTemplate t, SourceVideo video, Montage m) async {
     if (isBusy) return;
     percent = 0;
     outputPath = null;
@@ -122,12 +125,23 @@ class ExportService extends ChangeNotifier {
       await outDir.create(recursive: true);
       final output = p.join(outDir.path, '${_fileName(t.name)}.mp4');
 
-      final (spec, durationMs) = await _prepare(t, video, files.topLayer.path);
+      final sound = m.sound;
+      if (sound != null && !await File(sound.path).exists()) {
+        throw const ExportException('ملف الصوت لم يعد موجوداً. اختره من جديد.');
+      }
+      final (spec, hasAudio) = await _prepare(t, video, files.topLayer.path);
+      final steps = buildExportSteps(
+        spec,
+        m,
+        MontagePlan.of(m, video.duration.inMilliseconds),
+        hasAudio: hasAudio,
+        clipPath: files.clip.path,
+        output: output,
+      );
       await files.job.writeAsString(
         jsonEncode({
-          'args': buildExportArgs(spec, output),
+          'steps': [for (final s in steps) s.toJson()],
           'output': output,
-          'durationMs': durationMs,
         }),
         flush: true,
       );
@@ -192,7 +206,7 @@ class ExportService extends ChangeNotifier {
     return true;
   }
 
-  /// لقطة JPG للحظة [at] بنفس مرشّحات التصدير، فتطابق الفيديو النهائي تماماً.
+  /// لقطة JPG للحظة [at] من الفيديو الأصلي، بنفس مرشّحات التصدير، فتطابق الفيديو النهائي تماماً.
   Future<String> snapshot(
     LessonTemplate t,
     SourceVideo video,
@@ -205,9 +219,11 @@ class ExportService extends ChangeNotifier {
     final top = p.join(dir.path, 'top.rgba');
     final out = p.join(dir.path, '${_fileName(t.name)}.jpg');
     try {
-      final (spec, durationMs) = await _prepare(t, video, top);
+      final (spec, _) = await _prepare(t, video, top);
       // آخر أجزاء الثانية قد لا تحوي إطاراً.
-      final last = Duration(milliseconds: math.max(0, durationMs - 500));
+      final last = Duration(
+        milliseconds: math.max(0, video.duration.inMilliseconds - 500),
+      );
       final session = await FFmpegKit.executeWithArguments(
         buildSnapshotArgs(spec, at > last ? last : at, out),
       );
@@ -225,7 +241,8 @@ class ExportService extends ChangeNotifier {
     }
   }
 
-  Future<(ComposeSpec, int)> _prepare(
+  /// يكتب الطبقة العليا ويرجع وصف التركيب، وهل للفيديو صوت.
+  Future<(ComposeSpec, bool)> _prepare(
     LessonTemplate t,
     SourceVideo video,
     String topPath,
@@ -241,10 +258,13 @@ class ExportService extends ChangeNotifier {
         await session.getAllLogsAsString() ?? '',
       );
     }
-    var copyAudio = false;
+    var copyAudio = false, hasAudio = false;
     var assume709 = false;
     for (final s in info.getStreams().reversed) {
-      if (s.getType() == 'audio') copyAudio = s.getCodec() == 'aac';
+      if (s.getType() == 'audio') {
+        hasAudio = true;
+        copyAudio = s.getCodec() == 'aac';
+      }
       if (s.getType() == 'video') {
         final space = s.getStringProperty('color_space');
         assume709 =
@@ -252,11 +272,6 @@ class ExportService extends ChangeNotifier {
             math.max(s.getWidth() ?? 0, s.getHeight() ?? 0) >= 1280;
       }
     }
-    final seconds = double.tryParse(info.getDuration() ?? '') ?? 0;
-    final durationMs = seconds > 0
-        ? (seconds * 1000).round()
-        : video.duration.inMilliseconds;
-
     final size = Size(t.width.toDouble(), t.height.toDouble());
     final b = t.shape.bounds;
     final gap = Rect.fromLTRB(
@@ -275,6 +290,7 @@ class ExportService extends ChangeNotifier {
       TopLayerRequest(
         image: loaded.pixels,
         polygon: t.shape.toPolygon(size),
+        chroma: t.shape.kind == ShapeKind.chroma ? ChromaKey.of(t.shape) : null,
         effects: t.effects,
         videoRect: !t.effects.blurFill && !placement.covers(gap)
             ? evenOutward(placement.dst)
@@ -295,7 +311,7 @@ class ExportService extends ChangeNotifier {
         assumeBt709: assume709,
         copyAudio: copyAudio,
       ),
-      durationMs,
+      hasAudio,
     );
   }
 
@@ -332,9 +348,9 @@ class ExportService extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// منتقي الصور ينسخ الفيديو إلى ذاكرة التطبيق المؤقتة؛ نحذف النسخة بعد
+  /// منتقي الملفات ينسخ الفيديو أو الصوت إلى ذاكرة التطبيق المؤقتة؛ نحذف النسخة بعد
   /// الاستغناء عنها، إلا إن كان التصدير ما زال يقرأ منها.
-  Future<void> discardVideoCopy(String? path) async {
+  Future<void> discardCopy(String? path) async {
     if (path == null || isBusy) return;
     try {
       final cache = (await getTemporaryDirectory()).path;

@@ -3,15 +3,19 @@
 // يستخدم ffmpeg الموجود في PATH، أو المحدد في المتغير FFMPEG_BIN.
 // إن وُجد المتغير RENDER_OUT تُحفظ الملفات الناتجة فيه لفحصها بالعين.
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qawalib_aldurus/core/chroma.dart';
 import 'package:qawalib_aldurus/core/color_grade.dart';
 import 'package:qawalib_aldurus/core/ffmpeg_command.dart';
+import 'package:qawalib_aldurus/core/magic_select.dart' show PixelImage;
 import 'package:qawalib_aldurus/core/placement.dart';
 import 'package:qawalib_aldurus/core/top_layer.dart';
 import 'package:qawalib_aldurus/models/effects.dart';
+import 'package:qawalib_aldurus/models/montage.dart';
 import 'package:qawalib_aldurus/models/shape_spec.dart';
 import 'package:qawalib_aldurus/models/video_framing.dart';
 
@@ -60,6 +64,12 @@ void main() {
       '-c:a', 'aac', '${dir.path}/in.mp4',
     ]);
     expect(r.exitCode, 0, reason: '${r.stderr}');
+    // صوت بديل مدته 5 ثوانٍ ونغمته مختلفة.
+    final a = Process.runSync(ffmpeg, [
+      '-y', '-f', 'lavfi', '-i', 'sine=frequency=2000:duration=5', //
+      '-c:a', 'aac', '${dir.path}/sound.m4a',
+    ]);
+    expect(a.exitCode, 0, reason: '${a.stderr}');
   });
 
   tearDownAll(() {
@@ -75,6 +85,7 @@ void main() {
       crop: Rect.fromLTRB(0, 0, 1, 0.75),
     ),
     ShapeSpec shape = const ShapeSpec(kind: ShapeKind.rect, box: gapN),
+    PixelImage? image,
   }) {
     const size = Size(w * 1.0, h * 1.0);
     final b = shape.bounds;
@@ -84,8 +95,9 @@ void main() {
     File(top).writeAsBytesSync(
       buildTopLayer(
         TopLayerRequest(
-          image: template,
+          image: image ?? template,
           polygon: shape.toPolygon(size),
+          chroma: shape.kind == ShapeKind.chroma ? ChromaKey.of(shape) : null,
           effects: e,
           videoRect: !e.blurFill && !p.covers(gap) ? evenOutward(p.dst) : null,
         ),
@@ -104,22 +116,48 @@ void main() {
     );
   }
 
-  /// يصدّر، ثم يقرأ آخر إطار. إطار متأخر يثبت أن القالب لا يختفي بعد أول إطار.
-  Uint8List render(String name, ComposeSpec s) {
-    final out = '${dir.path}/$name.mp4';
-    final r = Process.runSync(ffmpeg, buildExportArgs(s, out));
-    expect(r.exitCode, 0, reason: '${r.stderr}');
-    final raw = '${dir.path}/$name.rgb';
+  /// وصف الملف. بعض نسخ FFmpeg تقطع سجلّها عند الخروج، فنتأكد من اكتماله.
+  String info(String file) {
+    for (var i = 0; i < 10; i++) {
+      final r = Process.runSync(ffmpeg, ['-hide_banner', '-i', file]);
+      final log = '${r.stderr}${r.stdout}';
+      if (log.contains('At least one output file')) return log;
+    }
+    fail('سجل FFmpeg غير مكتمل');
+  }
+
+  Uint8List frameAt(String file, double seconds) {
+    final raw = '${dir.path}/frame.rgb';
     final d = Process.runSync(ffmpeg, [
-      '-y', '-ss', '1.5', '-i', out, '-frames:v', '1', //
+      '-y', '-ss', '$seconds', '-i', file, '-frames:v', '1', //
       '-vf', 'scale=in_color_matrix=bt709:in_range=tv,format=rgb24',
       '-f', 'rawvideo', raw,
     ]);
     expect(d.exitCode, 0, reason: '${d.stderr}');
     final bytes = File(raw).readAsBytesSync();
-    expect(bytes.length, w * h * 3);
+    expect(bytes.length, w * h * 3, reason: 'لا إطار عند $seconds');
     return bytes;
   }
+
+  String export(String name, ComposeSpec s, Montage m, {int sourceMs = 2000}) {
+    final out = '${dir.path}/$name.mp4';
+    for (final step in buildExportSteps(
+      s,
+      m,
+      MontagePlan.of(m, sourceMs),
+      hasAudio: true,
+      clipPath: '${dir.path}/$name.clip.mov',
+      output: out,
+    )) {
+      final r = Process.runSync(ffmpeg, step.args);
+      expect(r.exitCode, 0, reason: '${step.args}\n${r.stderr}');
+    }
+    return out;
+  }
+
+  /// يصدّر، ثم يقرأ آخر إطار. إطار متأخر يثبت أن القالب لا يختفي بعد أول إطار.
+  Uint8List render(String name, ComposeSpec s) =>
+      frameAt(export(name, s, const Montage()), 1.5);
 
   void near(Uint8List f, int x, int y, List<int> rgb, {int tol = 6}) {
     final o = (y * w + x) * 3;
@@ -147,8 +185,7 @@ void main() {
 
   test('المدة والصوت محفوظان', () {
     render('audio', spec('audio', const Effects()));
-    final r = Process.runSync(ffmpeg, ['-i', '${dir.path}/audio.mp4']);
-    final log = '${r.stderr}${r.stdout}';
+    final log = info('${dir.path}/audio.mp4');
     expect(log, contains('Audio: aac'));
     expect(log, contains('640x480'));
     expect(log, contains(RegExp(r'00:00:02\.\d')));
@@ -288,6 +325,140 @@ void main() {
         ),
       );
     }
+  }, skip: skip);
+
+  // ---- الكرومة والزمن والصوت ----
+
+  test('قالب بنافذة خضراء: الفيديو تحتها والكتابة فوقه', () {
+    final img = paint(w, h, (x, y) {
+      if (x >= 300 && x < 340 && y >= 200 && y < 240) return (255, 255, 255);
+      if (x >= 160 && x < 480 && y >= 120 && y < 360) return (0, 220, 30);
+      return (212, 170, 70);
+    });
+    final shape = autoDetectGap(img)!;
+    final f = render(
+      'chroma',
+      spec('chroma', const Effects(), shape: shape, image: img),
+    );
+    near(f, 200, 200, blue);
+    near(f, 440, 200, red);
+    near(f, 320, 220, [255, 255, 255]);
+    near(f, 100, 240, gold);
+    // لا هالة خضراء حول النافذة.
+    for (var x = 150; x < 172; x++) {
+      final o = (240 * w + x) * 3;
+      expect(f[o + 1] - f[o], lessThan(50), reason: 'x=$x');
+    }
+  }, skip: skip);
+
+  double seconds(String file) {
+    final m = RegExp(r'Duration: [^0-9]*(\d+):(\d+):([\d.]+)')
+        .firstMatch(info(file))!;
+    return int.parse(m[1]!) * 3600 +
+        int.parse(m[2]!) * 60 +
+        double.parse(m[3]!);
+  }
+
+  /// قوة نغمة ضمن [from] و [to] من الملف، من 0 إلى 1.
+  double tone(String file, double hz, double from, double to) {
+    final raw = '${dir.path}/tone.f32';
+    final r = Process.runSync(ffmpeg, [
+      '-y', '-ss', '$from', '-t', '${to - from}', '-i', file, //
+      '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', raw,
+    ]);
+    if (r.exitCode != 0) return 0;
+    final x = File(raw).readAsBytesSync().buffer.asFloat32List();
+    var re = 0.0, im = 0.0;
+    for (var i = 0; i < x.length; i++) {
+      final a = 2 * math.pi * hz * i / 16000;
+      re += x[i] * math.cos(a);
+      im += x[i] * math.sin(a);
+    }
+    return x.isEmpty ? 0 : 2 * math.sqrt(re * re + im * im) / x.length;
+  }
+
+  // نغمة المصدر سعتها 1/8.
+  const loud = 0.06, silent = 0.004;
+  SoundTrack sound({int startMs = 0}) => SoundTrack(
+    path: '${dir.path}/sound.m4a',
+    name: 'بديل',
+    durationMs: 5000,
+    startMs: startMs,
+  );
+
+  test('كتم الصوت', () {
+    final f = export(
+      'mute',
+      spec('mute', const Effects()),
+      const Montage(muted: true),
+    );
+    expect(info(f), isNot(contains('Audio:')));
+    expect(seconds(f), closeTo(2, 0.1));
+  }, skip: skip);
+
+  test('صوت بديل أطول: يتكرر الفيديو حتى نهايته والأصل مكتوم', () {
+    final f = export(
+      'loop',
+      spec('loop', const Effects()),
+      Montage(muted: true, sound: sound(), length: LengthMode.sound),
+    );
+    expect(seconds(f), closeTo(5, 0.1));
+    expect(tone(f, 2000, 0.2, 1), greaterThan(loud));
+    expect(tone(f, 2000, 4, 4.8), greaterThan(loud));
+    expect(tone(f, 440, 0.2, 4.8), lessThan(silent));
+    for (final t in [0.0, 1.95, 2.1, 4.8]) {
+      final x = frameAt(f, t);
+      near(x, 200, 200, blue);
+      near(x, 20, 20, gold);
+    }
+  }, skip: skip);
+
+  test('تكرار ثلاث مرات يكرر الصوت الأصلي أيضاً ويخلطه مع المضاف', () {
+    final f = export(
+      'repeat',
+      spec('repeat', const Effects()),
+      Montage(
+        length: LengthMode.repeat,
+        repeats: 3,
+        sound: sound(startMs: 2000),
+      ),
+    );
+    expect(seconds(f), closeTo(6, 0.1));
+    expect(tone(f, 440, 0.2, 1.8), greaterThan(loud));
+    expect(tone(f, 440, 4.2, 5.8), greaterThan(loud));
+    expect(tone(f, 2000, 1, 2.8), greaterThan(loud));
+    expect(tone(f, 2000, 3.3, 5.8), lessThan(silent)); // انتهى المضاف
+  }, skip: skip);
+
+  test('إبطاء وتثبيت آخر صورة وقص وتسريع', () {
+    ComposeSpec s(String n) => spec(n, const Effects());
+    const custom = Montage(length: LengthMode.custom, customMs: 5000);
+    final slow = export(
+      'slow',
+      s('slow'),
+      custom.copyWith(extend: ExtendMode.slow),
+    );
+    expect(seconds(slow), closeTo(5, 0.1));
+    expect(tone(slow, 440, 4, 4.8), greaterThan(loud)); // الطبقة لم تتغير
+    near(frameAt(slow, 4.7), 200, 200, blue);
+
+    final hold = export(
+      'hold',
+      s('hold'),
+      custom.copyWith(extend: ExtendMode.freeze),
+    );
+    expect(seconds(hold), closeTo(5, 0.1));
+    expect(tone(hold, 440, 0.2, 1.8), greaterThan(loud));
+    expect(tone(hold, 440, 2.5, 4.8), lessThan(silent));
+    near(frameAt(hold, 4.8), 200, 200, blue);
+
+    final cut = export(
+      'cut',
+      s('cut'),
+      const Montage(trimStart: 500, trimEnd: 1700, speed: 2, volume: 0.5),
+    );
+    expect(seconds(cut), closeTo(0.6, 0.1));
+    near(frameAt(cut, 0.4), 200, 200, blue);
   }, skip: skip);
 }
 

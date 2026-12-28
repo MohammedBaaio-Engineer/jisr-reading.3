@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qawalib_aldurus/core/chroma.dart';
 import 'package:qawalib_aldurus/core/color_grade.dart';
 import 'package:qawalib_aldurus/core/distance_field.dart';
 import 'package:qawalib_aldurus/core/magic_select.dart';
@@ -10,6 +11,7 @@ import 'package:qawalib_aldurus/core/placement.dart';
 import 'package:qawalib_aldurus/core/polygon_raster.dart';
 import 'package:qawalib_aldurus/core/top_layer.dart';
 import 'package:qawalib_aldurus/models/effects.dart';
+import 'package:qawalib_aldurus/models/montage.dart';
 import 'package:qawalib_aldurus/models/shape_spec.dart';
 import 'package:qawalib_aldurus/models/video_framing.dart';
 import 'package:qawalib_aldurus/widgets/rect_drag.dart';
@@ -240,5 +242,188 @@ void main() {
       const Offset(1, 1),
     );
     expect(moveInside(r, const Offset(-1, 1)).topLeft.dx, closeTo(0, 1e-9));
+  });
+
+  group('الكرومة', () {
+    const green = (0, 200, 40), gold = (212, 170, 70);
+    // نافذة خضراء 50..150 × 40..110 حافتها اليسرى منعّمة، وفيها حرف أبيض
+    // مجوّف، ونقطة خضراء شاردة خارجها.
+    final img = paint(200, 150, (x, y) {
+      if (x >= 5 && x < 8 && y >= 5 && y < 8) return green;
+      if (x == 50 && y >= 40 && y < 110) return (106, 185, 55);
+      if (x > 50 && x < 150 && y >= 40 && y < 110) {
+        final ring = math.max((x - 100).abs(), (y - 75).abs());
+        return ring >= 4 && ring <= 10 ? (255, 255, 255) : green;
+      }
+      return gold;
+    });
+
+    ShapeSpec detect(PixelImage i) => autoDetectGap(i)!;
+
+    test('تُكتشف وحدها، والحرف فوق الفيديو، والنقطة الشاردة مهملة', () {
+      final s = detect(img);
+      expect(s.kind, ShapeKind.chroma);
+      expect(s.box.left * 200, closeTo(50, 4));
+      expect(s.box.right * 200, closeTo(150, 4));
+      expect(s.isValid, isTrue);
+      final m = chromaMatte(img, ChromaKey.of(s))!;
+      double at(int x, int y) => m.cover[y * 200 + x];
+      expect(at(60, 60), 1);
+      expect(at(100, 75), 1); // داخل الحرف المجوّف
+      expect(at(93, 75), 0); // الحرف نفسه
+      expect(at(6, 6), 0);
+      expect(at(20, 75), 0);
+      // الحافة نصف شفافة، ولونها ذهبي صافٍ بلا أثر أخضر.
+      expect(at(50, 75), closeTo(0.5, 0.05));
+      final o = (75 * 200 + 50) * 4;
+      expect(m.rgb.sublist(o, o + 3), [212, 170, 70]);
+    });
+
+    test('منطقة متصلة واحدة مقابل كل المناطق', () {
+      final two = paint(200, 100, (x, y) {
+        final inY = y >= 20 && y < 80;
+        return inY && (x >= 20 && x < 80 || x >= 120 && x < 180)
+            ? (10, 10, 10)
+            : gold;
+      });
+      const s = ShapeSpec(
+        kind: ShapeKind.chroma,
+        box: Rect.zero,
+        key: 0x0A0A0A,
+        seed: Offset(0.25, 0.5),
+      );
+      expect(resolveChroma(two, s)!.box.right, greaterThan(0.89));
+      expect(
+        resolveChroma(two, s.copyWith(everywhere: false))!.box.right,
+        lessThan(0.45),
+      );
+    });
+
+    test('شفافية PNG تُستخدم كما هي، ونصف الشفاف يبقى نصف شفاف', () {
+      final png = paint(100, 100, (x, y) => gold);
+      for (var y = 20; y < 80; y++) {
+        for (var x = 20; x < 80; x++) {
+          png.rgba.setAll((y * 100 + x) * 4, [0, 0, 0, x < 30 ? 128 : 0]);
+        }
+      }
+      final s = detect(png);
+      expect(s.key, isNull);
+      final top = buildTopLayer(
+        TopLayerRequest(
+          image: png,
+          polygon: s.toPolygon(const Size(100, 100)),
+          chroma: ChromaKey.of(s),
+          effects: const Effects(),
+        ),
+      );
+      List<int> at(int x, int y) =>
+          top.sublist((y * 100 + x) * 4, (y * 100 + x) * 4 + 4);
+      expect(at(50, 50)[3], 0);
+      expect(at(25, 50), [0, 0, 0, 128]);
+      expect(at(5, 5), [212, 170, 70, 255]);
+    });
+
+    test('فراغ داكن محاط بالقالب يُكتشف، والصورة الموحّدة لا', () {
+      final dark = paint(300, 200, (x, y) {
+        final d = math.sqrt(math.pow(x - 150, 2) + math.pow(y - 100, 2));
+        return d < 70 ? (20, 20, 20) : gold;
+      });
+      final s = detect(dark);
+      expect(s.everywhere, isFalse);
+      expect(s.box.width * 300, closeTo(140, 6));
+      expect(autoDetectGap(paint(100, 100, (_, _) => gold)), isNull);
+      // قالب أخضر بفراغ أسود: الخلفية ليست الكرومة.
+      final onGreen = paint(
+        300,
+        200,
+        (x, y) => x > 100 && x < 200 && y > 50 && y < 150 ? (0, 0, 0) : green,
+      );
+      expect(detect(onGreen).key, 0);
+    });
+
+    test('النعومة والتلاشي لا يُظهران الأخضر', () {
+      final s = detect(img);
+      final top = buildTopLayer(
+        TopLayerRequest(
+          image: img,
+          polygon: s.toPolygon(const Size(200, 150)),
+          chroma: ChromaKey.of(s),
+          effects: const Effects(feather: 0.5, fadeSide: FadeSide.top),
+        ),
+      );
+      for (var y = 42; y < 108; y++) {
+        final o = (y * 200 + 60) * 4;
+        if (top[o + 3] < 20) continue;
+        expect(top[o + 1] - top[o], lessThan(10), reason: 'y=$y');
+      }
+    });
+
+    test('استبدال الصورة يعيد البحث، والشكل الهندسي لا يتغير', () {
+      final s = detect(img);
+      final moved = paint(
+        200,
+        150,
+        (x, y) => x >= 90 && x < 190 && y >= 20 && y < 140 ? green : gold,
+      );
+      expect(refitShape((moved, s)).box.left * 200, closeTo(90, 4));
+      const e = ShapeSpec.initial();
+      expect(refitShape((moved, e)), same(e));
+      expect(ShapeSpec.fromJson(s.toJson()).toJson(), s.toJson());
+      final old = s.toJson()..remove('everywhere');
+      expect(ShapeSpec.fromJson(old).everywhere, isTrue);
+    });
+  });
+
+  group('خطة الزمن', () {
+    const sound = SoundTrack(
+      path: 'a',
+      name: 'a',
+      durationMs: 65000,
+      startMs: 5000,
+    );
+
+    test('المقطع كما هو، والقص، والسرعة', () {
+      final p = MontagePlan.of(const Montage(), 10000);
+      expect((p.totalMs, p.loops, p.isTrimmed), (10000, false, false));
+      final q = MontagePlan.of(
+        const Montage(trimStart: 2000, trimEnd: 8000, speed: 2),
+        10000,
+      );
+      expect((q.totalMs, q.sourceAt(0), q.sourceAt(1000)), (3000, 2000, 4000));
+    });
+
+    test('إطالة إلى طول الصوت: تكرار وإبطاء وتثبيت', () {
+      const m = Montage(sound: sound, length: LengthMode.sound);
+      final loop = MontagePlan.of(m, 25000);
+      expect((loop.totalMs, loop.loops), (60000, true));
+      expect(loop.sourceAt(26000), 1000);
+      expect(loop.loopAt(51000), 2);
+      final slow = MontagePlan.of(m.copyWith(extend: ExtendMode.slow), 25000);
+      expect(slow.loops, isFalse);
+      expect(slow.sourceAt(30000), 12500);
+      final hold = MontagePlan.of(m.copyWith(extend: ExtendMode.freeze), 25000);
+      expect((hold.freezeMs, hold.sourceAt(40000)), (35000, 25000));
+      // صوت أقصر من الفيديو: يُقطع الفيديو عنده.
+      expect(MontagePlan.of(m, 90000).totalMs, 60000);
+      expect(MontagePlan.of(m, 90000).loops, isFalse);
+    });
+
+    test('عدد مرات ومدة محددة وقيم شاذة', () {
+      final r = MontagePlan.of(
+        const Montage(length: LengthMode.repeat, repeats: 4),
+        3000,
+      );
+      expect((r.totalMs, r.loops), (12000, true));
+      final c = MontagePlan.of(
+        const Montage(length: LengthMode.custom, customMs: 7000),
+        3000,
+      );
+      expect(c.repeats, closeTo(7 / 3, 1e-9));
+      final odd = MontagePlan.of(
+        const Montage(trimStart: 99999, trimEnd: 5, length: LengthMode.sound),
+        200,
+      );
+      expect((odd.clipStart, odd.clipMs, odd.totalMs), (0, 200, 200));
+    });
   });
 }

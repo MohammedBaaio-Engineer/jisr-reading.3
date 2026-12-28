@@ -12,46 +12,66 @@ import 'package:material_ui/material_ui.dart';
 import 'package:qawalib_aldurus/app.dart';
 import 'package:qawalib_aldurus/models/effects.dart';
 import 'package:qawalib_aldurus/models/lesson_template.dart';
+import 'package:qawalib_aldurus/models/montage.dart';
 import 'package:qawalib_aldurus/models/shape_spec.dart';
 import 'package:qawalib_aldurus/models/video_framing.dart';
 import 'package:qawalib_aldurus/screens/editor_screen.dart';
 import 'package:qawalib_aldurus/screens/home_screen.dart';
 import 'package:qawalib_aldurus/screens/shape_editor_screen.dart';
 import 'package:qawalib_aldurus/services/image_loader.dart';
+import 'package:qawalib_aldurus/services/media_tools.dart';
 import 'package:qawalib_aldurus/services/template_store.dart';
+import 'package:qawalib_aldurus/services/timeline_player.dart';
 import 'package:qawalib_aldurus/widgets/composite_preview.dart';
 import 'package:qawalib_aldurus/widgets/effects_panel.dart';
+import 'package:qawalib_aldurus/widgets/timeline_view.dart';
+import 'package:video_player/video_player.dart';
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 const shot = Key('shot');
 
+/// يسجّل الأوامر، ويعطي كل مشغّل رقماً ليُعرف الفيديو من الصوت.
 class FakeVideo extends VideoPlayerPlatform {
+  Duration duration = const Duration(minutes: 3, seconds: 7);
+  final log = <String>[];
+  final volumes = <int, double>{};
+  final speeds = <int, double>{};
+
+  /// مدة المشغّل الثاني (الصوت) إن اختلفت.
+  Duration? soundDuration;
+  int _next = 0;
+
   @override
   Future<void> init() async {}
   @override
   Future<void> dispose(int playerId) async {}
   @override
-  Future<int?> createWithOptions(VideoCreationOptions options) async => 1;
+  Future<int?> createWithOptions(VideoCreationOptions options) async => ++_next;
   @override
   Stream<VideoEvent> videoEventsFor(int playerId) => Stream.value(
     VideoEvent(
       eventType: VideoEventType.initialized,
-      duration: const Duration(minutes: 3, seconds: 7),
+      duration: playerId > 1 ? soundDuration ?? duration : duration,
       size: const Size(1280, 720),
     ),
   );
   @override
   Future<void> setLooping(int playerId, bool looping) async {}
   @override
-  Future<void> play(int playerId) async {}
+  Future<void> play(int playerId) async => log.add('play $playerId');
   @override
-  Future<void> pause(int playerId) async {}
+  Future<void> pause(int playerId) async => log.add('pause $playerId');
   @override
-  Future<void> setVolume(int playerId, double volume) async {}
+  Future<void> setMixWithOthers(bool mixWithOthers) async {}
   @override
-  Future<void> setPlaybackSpeed(int playerId, double speed) async {}
+  Future<void> setVolume(int playerId, double volume) async =>
+      volumes[playerId] = volume;
   @override
-  Future<void> seekTo(int playerId, Duration position) async {}
+  Future<void> setPlaybackSpeed(int playerId, double speed) async =>
+      speeds[playerId] = speed;
+  @override
+  Future<void> seekTo(int playerId, Duration position) async =>
+      log.add('seek $playerId ${position.inMilliseconds}');
   @override
   Future<void> setPreventsDisplaySleepDuringVideoPlayback(
     int playerId,
@@ -80,6 +100,32 @@ class _Frame extends CustomPainter {
 
   @override
   bool shouldRepaint(_Frame old) => false;
+}
+
+class FakeTools implements MediaTools {
+  int? sound = 300000;
+
+  Future<ui.Image> _draw(int w, int h, void Function(Canvas) f) {
+    final r = ui.PictureRecorder();
+    f(Canvas(r));
+    return r.endRecording().toImage(w, h);
+  }
+
+  @override
+  Future<int?> soundDuration(String path) async => sound;
+  @override
+  Future<ui.Image?> thumbnail(String path, int atMs) =>
+      _draw(170, 96, (c) => _Frame().paint(c, const Size(170, 96)));
+  @override
+  Future<ui.Image?> waveform(String path) => _draw(2000, 80, (c) {
+    for (var x = 0; x < 2000; x += 4) {
+      final h = 10 + 60.0 * ((x * 7919) % 97) / 97;
+      c.drawRect(
+        Rect.fromLTWH(x * 1.0, 40 - h / 2, 2, h),
+        Paint()..color = Colors.white,
+      );
+    }
+  });
 }
 
 class FakePicker extends ImagePickerPlatform {
@@ -118,11 +164,12 @@ Future<void> writeTemplate(String path, Color logo, {int w = 640}) async {
 
 void main() {
   late Directory dir;
+  late FakeVideo fake;
   final shots = Platform.environment['SHOTS_OUT'];
 
   setUpAll(() async {
     dir = Directory.systemTemp.createTempSync('ui');
-    VideoPlayerPlatform.instance = FakeVideo();
+    mediaTools = FakeTools();
     if (shots == null) return;
     Directory(shots).createSync(recursive: true);
     Future<void> font(String family, String path) => (FontLoader(
@@ -134,6 +181,7 @@ void main() {
         .toFilePath();
     if (File(icons).existsSync()) await font('MaterialIcons', icons);
   });
+  setUp(() => VideoPlayerPlatform.instance = fake = FakeVideo());
   tearDownAll(() => dir.deleteSync(recursive: true));
 
   void phone(WidgetTester t) {
@@ -151,6 +199,20 @@ void main() {
       );
       await t.pump(const Duration(milliseconds: 400));
     }
+  }
+
+  Future<void> tool(WidgetTester t, String name) async {
+    final f = find.text(name);
+    final bar = find.descendant(
+      of: find.byType(ListView),
+      matching: find.byType(Scrollable),
+    );
+    t.state<ScrollableState>(bar).position.jumpTo(0);
+    await t.pump();
+    await t.scrollUntilVisible(f, 60, scrollable: bar);
+    await t.pump(const Duration(milliseconds: 300));
+    await t.tap(f);
+    await settle(t, 2);
   }
 
   Future<ui.Image> capture(WidgetTester t, [String? name]) async {
@@ -210,7 +272,7 @@ void main() {
     await settle(t);
     await capture(t, '2_editor_empty');
 
-    await t.tap(find.text('اختيار فيديو الشيخ'));
+    await t.tap(find.text('إضافة فيديو الشيخ'));
     await settle(t);
     expect(find.text('0:00 / 3:07'), findsOneWidget);
 
@@ -267,8 +329,9 @@ void main() {
     // أطراف التعبئة لا تبهت: أعلى الدائرة بلون الفيديو لا بلون القالب الداكن.
     near(await pixel(at(290, 76)), [32, 64, 192]);
 
-    await t.tap(find.text('الحواف'));
-    await settle(t, 2);
+    final before = t.getRect(find.byType(CompositePreview));
+    await tool(t, 'الحواف');
+    expect(t.getRect(find.byType(CompositePreview)), before);
     final slider = find.descendant(
       of: find.widgetWithText(EffectSlider, 'نعومة الحافة'),
       matching: find.byType(Slider),
@@ -282,16 +345,19 @@ void main() {
     await settle(t);
     await capture(t, '5_editor_edges');
 
-    await t.tap(find.text('الألوان'));
-    await settle(t, 2);
+    await t.tap(find.byTooltip('تم'));
+    await settle(t, 1);
+    await tool(t, 'الألوان');
     expect(find.text('سيبيا'), findsOneWidget);
     expect(t.takeException(), isNull);
     await capture(t, '6_editor_colors');
 
-    await t.tap(find.text('الفيديو'));
+    // زر الرجوع يغلق اللوحة أولاً ولا يخرج من المحرر.
+    await t.binding.handlePopRoute();
+    await settle(t, 1);
+    expect(find.text('سيبيا'), findsNothing);
+    await tool(t, 'قص الإطار');
     await settle(t, 2);
-    await t.tap(find.text('قص'));
-    await settle(t, 3);
     expect(find.text('قص الفيديو'), findsOneWidget);
     await capture(t, '7_crop');
     await t.tap(find.text('تم'));
@@ -359,7 +425,7 @@ void main() {
     // لا يجوز أن تتحرك الصورة أثناء الرسم مهما تغيّرت الأدوات.
     expect(t.getRect(find.byType(AspectRatio)), canvas);
 
-    await t.tap(find.text('لمسة تلقائية'));
+    await t.tap(find.text('لمسة'));
     await t.pump();
     canvas = t.getRect(find.byType(AspectRatio));
     await t.tap(find.text('مسح الكل'));
@@ -373,6 +439,183 @@ void main() {
     final b = result!.bounds;
     expect(b.left, closeTo(170 / 640, 0.01));
     expect(b.bottom, closeTo(370 / 480, 0.01));
+  });
+
+  testWidgets('صورة بنافذة خضراء: تحديد تلقائي ثم الفيديو تحت الصورة', (
+    t,
+  ) async {
+    phone(t);
+    ImagePickerPlatform.instance = FakePicker('');
+    final path = '${dir.path}/green.png';
+    await t.runAsync(() async {
+      final r = ui.PictureRecorder();
+      Canvas(r)
+        ..drawColor(const Color(0xFF7A2E1D), BlendMode.src)
+        ..drawRRect(
+          RRect.fromLTRBR(100, 80, 540, 380, const Radius.circular(40)),
+          Paint()..color = const Color(0xFF00D42A),
+        )
+        ..drawCircle(const Offset(320, 230), 30, Paint()..color = Colors.white);
+      final img = await r.endRecording().toImage(640, 480);
+      final png = await img.toByteData(format: ui.ImageByteFormat.png);
+      File(path).writeAsBytesSync(png!.buffer.asUint8List());
+    });
+    final tpl = LessonTemplate(
+      id: '',
+      name: 'قالب جديد',
+      imagePath: path,
+      width: 640,
+      height: 480,
+      updatedAt: DateTime(2026),
+    );
+    await t.pumpWidget(app(EditorScreen(template: tpl, isNew: true)));
+    await settle(t, 12);
+    expect(find.text('تحديد الفراغ'), findsOneWidget);
+    expect(find.textContaining('المربعات هي المنطقة الشفافة'), findsOneWidget);
+    await capture(t, '10_chroma');
+    await t.tap(find.widgetWithText(FilledButton, 'تم'));
+    await settle(t, 4);
+    await t.tap(find.text('إضافة فيديو الشيخ'));
+    await settle(t);
+
+    final preview = t.getRect(
+      find.descendant(
+        of: find.byType(CompositePreview),
+        matching: find.byType(AspectRatio),
+      ),
+    );
+    final img = await capture(t, '11_chroma_video');
+    final data = (await t.runAsync(() => img.toByteData()))!;
+    List<int> at(double x, double y) {
+      final p = preview.topLeft + Offset(x, y) * (preview.width / 640);
+      final i = ((p.dy * 2).round() * img.width + (p.dx * 2).round()) * 4;
+      return [for (var c = 0; c < 3; c++) data.getUint8(i + c)];
+    }
+
+    expect(at(200, 200), [32, 64, 192]);
+    expect(at(320, 230), [255, 255, 255]); // الدائرة فوق الفيديو
+    expect(at(50, 240), [122, 46, 29]);
+
+    final g = await t.startGesture(preview.center);
+    await g.moveBy(const Offset(40, 20));
+    await g.moveBy(const Offset(20, 0));
+    await t.pump();
+    await capture(t, '12_moving');
+    await g.up();
+    await t.pumpWidget(const SizedBox());
+    await settle(t, 1);
+  });
+
+  testWidgets('صوت بديل أطول من الفيديو: كتم وتكرار وإبطاء وقص', (t) async {
+    phone(t);
+    ImagePickerPlatform.instance = FakePicker('');
+    final tpl = await template(t, 'c');
+    await t.pumpWidget(app(EditorScreen(template: tpl)));
+    await settle(t);
+    await t.tap(find.text('إضافة فيديو الشيخ'));
+    await settle(t);
+    await capture(t, '13_timeline');
+
+    await tool(t, 'الصوت');
+    await settle(t, 1);
+    await capture(t, '14_sound_empty');
+    await t.tap(find.text('صوت من فيديو آخر'));
+    await settle(t);
+    expect(fake.volumes, {1: 0.0, 2: 1.0});
+    expect(find.textContaining('/ 5:00'), findsOneWidget);
+    await capture(t, '15_sound');
+    await t.tap(find.byTooltip('تم'));
+    await settle(t, 1);
+    await capture(t, '16_timeline_sound');
+
+    await tool(t, 'المدة');
+    await settle(t, 1);
+    expect(
+      find.text('المدة النهائية 5:00، ويتكرر المقطع 1.6 مرة'),
+      findsOneWidget,
+    );
+    await capture(t, '17_length');
+    await t.tap(find.text('إبطاء'));
+    await settle(t, 1);
+    expect(fake.speeds[1], closeTo(187 / 300, 1e-6));
+    await t.tap(find.text('مدة محددة'));
+    await settle(t, 1);
+    await t.tap(find.text('1:00'));
+    await settle(t, 1);
+    await t.enterText(find.byType(TextField).at(1), '٢');
+    await t.pump();
+    await t.tap(find.widgetWithText(FilledButton, 'تم'));
+    await settle(t, 1);
+    expect(find.textContaining('/ 2:00'), findsOneWidget);
+    await t.tap(find.text('طول المقطع'));
+    await settle(t, 1);
+    await t.tap(find.byTooltip('تم'));
+    await settle(t, 1);
+
+    // قص البداية بسحب طرف المقطع.
+    await t.tap(find.byTooltip('إيقاف'));
+    await settle(t, 1);
+    await t.tap(find.byTooltip('إلى البداية'));
+    await settle(t, 1);
+    final line = t.getRect(find.byType(TimelineView));
+    await t.timedDragFrom(
+      Offset(line.center.dx - 6, line.top + 80),
+      const Offset(80, 0),
+      const Duration(milliseconds: 300),
+    );
+    await settle(t, 1);
+    final view = t.widget<TimelineView>(find.byType(TimelineView));
+    final start = view.controller.montage.trimStart;
+    final k = line.width * 1.2 / 187000;
+    expect(start, closeTo(80 / k, 25 / k));
+    expect(view.player.plan.totalMs, 187000 - start);
+    await capture(t, '18_trimmed');
+
+    // السحب في غير الطرفين ينتقل في الزمن.
+    await t.timedDragFrom(
+      Offset(line.center.dx + 60, line.top + 35),
+      const Offset(-60, 0),
+      const Duration(milliseconds: 300),
+    );
+    await settle(t, 1);
+    expect(view.player.position, greaterThan(10000));
+    expect(view.controller.montage.trimStart, start);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+    await settle(t, 1);
+  });
+
+  testWidgets('المعاينة تعيد المقطع مع كل تكرار ولا تقطع الصوت', (t) async {
+    fake
+      ..duration = const Duration(milliseconds: 600)
+      ..soundDuration = const Duration(seconds: 2);
+    await t.runAsync(() async {
+      VideoPlayerController open(String n) =>
+          VideoPlayerController.file(File(n));
+      final video = open('/v.mp4'), sound = open('/s.m4a');
+      await video.initialize();
+      await sound.initialize();
+      final p = TimelinePlayer(
+        video,
+        const Montage(
+          muted: true,
+          length: LengthMode.sound,
+          sound: SoundTrack(path: '/s', name: 's', durationMs: 2000),
+        ),
+      );
+      await p.setSound(sound);
+      fake.log.clear();
+      await p.play();
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      expect(p.position, inInclusiveRange(1350, 1750));
+      expect(fake.log.where((l) => l == 'seek 1 0').length, 3);
+      expect(fake.log.where((l) => l.startsWith('seek 2')).length, 1);
+      await p.pause();
+      await p.seek(1300);
+      expect(fake.log, contains('seek 1 100'));
+      expect(fake.log.last, 'seek 2 1300');
+      p.dispose();
+    });
   });
 
   test('الحفظ والتحميل واستبدال الصورة مع بقاء الشكل', () async {

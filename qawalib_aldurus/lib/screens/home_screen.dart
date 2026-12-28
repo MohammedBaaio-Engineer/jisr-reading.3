@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,6 +8,8 @@ import '../app.dart';
 import '../models/lesson_template.dart';
 import '../services/export_service.dart';
 import '../services/image_loader.dart';
+import '../core/chroma.dart';
+import '../theme.dart';
 import '../widgets/dialogs.dart';
 import 'editor_screen.dart';
 import 'export_screen.dart';
@@ -93,8 +96,12 @@ class _HomeScreenState extends State<HomeScreen> {
           if (file == null || !mounted) return;
           await withProgress(context, 'استبدال الصورة…', () async {
             final img = await importTemplateImage(file.path);
+            final px = await loadImage(img.path, maxSide: previewSide);
+            px.image.dispose();
+            final shape = await compute(refitShape, (px.pixels, t.shape));
             await templateStore.save(
               t.copyWith(
+                shape: shape,
                 imagePath: img.path,
                 width: img.width,
                 height: img.height,
@@ -118,34 +125,83 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('قوالب الدروس')),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: _create,
-      icon: const Icon(Icons.add_photo_alternate_outlined),
-      label: const Text('قالب جديد'),
-    ),
-    body: ListenableBuilder(
-      listenable: Listenable.merge([templateStore, exportService]),
-      builder: (context, _) => Column(
-        children: [
-          if (exportService.phase != ExportPhase.idle) _exportBanner(context),
-          Expanded(
-            child: templateStore.items.isEmpty
-                ? const _Empty()
-                : GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+    body: SafeArea(
+      child: ListenableBuilder(
+        listenable: Listenable.merge([templateStore, exportService]),
+        builder: (context, _) {
+          final items = templateStore.items;
+          return CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                sliver: SliverList.list(
+                  children: [
+                    Text(
+                      'قوالب الدروس',
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 16),
+                    _newButton(context),
+                    if (exportService.phase != ExportPhase.idle) ...[
+                      const SizedBox(height: 12),
+                      _exportBanner(context),
+                    ],
+                    const SizedBox(height: 28),
+                    Text(
+                      items.isEmpty ? 'القوالب' : 'القوالب (${items.length})',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                  ],
+                ),
+              ),
+              if (items.isEmpty)
+                const SliverFillRemaining(hasScrollBody: false, child: _Empty())
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  sliver: SliverGrid.builder(
                     gridDelegate:
                         const SliverGridDelegateWithMaxCrossAxisExtent(
-                          maxCrossAxisExtent: 240,
-                          mainAxisSpacing: 12,
+                          maxCrossAxisExtent: 220,
+                          mainAxisSpacing: 14,
                           crossAxisSpacing: 12,
-                          childAspectRatio: 0.95,
+                          childAspectRatio: 0.92,
                         ),
-                    itemCount: templateStore.items.length,
-                    itemBuilder: (_, i) => _card(templateStore.items[i]),
+                    itemCount: items.length,
+                    itemBuilder: (_, i) => _card(items[i]),
                   ),
-          ),
-        ],
+                ),
+            ],
+          );
+        },
+      ),
+    ),
+  );
+
+  Widget _newButton(BuildContext context) => Material(
+    color: AppColors.accent,
+    borderRadius: BorderRadius.circular(10),
+    child: InkWell(
+      onTap: _create,
+      borderRadius: BorderRadius.circular(10),
+      child: const SizedBox(
+        height: 104,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add, size: 34, color: Colors.black),
+            SizedBox(height: 4),
+            Text(
+              'قالب جديد',
+              style: TextStyle(
+                color: Colors.black,
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -160,7 +216,8 @@ class _HomeScreenState extends State<HomeScreen> {
       _ => 'جارٍ التصدير…',
     };
     return ListTile(
-      tileColor: Theme.of(context).colorScheme.secondaryContainer,
+      tileColor: AppColors.raised,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       leading: const Icon(Icons.movie_outlined),
       title: Text(label),
       trailing: const Icon(Icons.chevron_right),
@@ -171,51 +228,50 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _card(LessonTemplate t) => Card(
+  Widget _card(LessonTemplate t) => InkWell(
     key: ValueKey(t.id),
-    clipBehavior: Clip.antiAlias,
-    margin: EdgeInsets.zero,
-    child: InkWell(
-      onTap: () => _open(t),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: Image.file(
-              File(t.imagePath),
-              fit: BoxFit.cover,
-              cacheWidth: 480,
+    borderRadius: BorderRadius.circular(8),
+    onTap: () => _open(t),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: ColoredBox(
+              color: AppColors.surface,
+              child: Image.file(
+                File(t.imagePath),
+                fit: BoxFit.cover,
+                cacheWidth: 480,
+              ),
             ),
           ),
-          Row(
-            children: [
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  t.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+        ),
+        Row(
+          children: [
+            const SizedBox(width: 4),
+            Expanded(
+              child: Text(t.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ),
+            PopupMenuButton<_CardAction>(
+              tooltip: 'خيارات',
+              onSelected: (a) => _onAction(t, a),
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: _CardAction.replaceImage,
+                  child: Text('استبدال الصورة مع الإبقاء على الشكل'),
                 ),
-              ),
-              PopupMenuButton<_CardAction>(
-                tooltip: 'خيارات',
-                onSelected: (a) => _onAction(t, a),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
-                    value: _CardAction.replaceImage,
-                    child: Text('استبدال الصورة مع الإبقاء على الشكل'),
-                  ),
-                  PopupMenuItem(
-                    value: _CardAction.rename,
-                    child: Text('إعادة تسمية'),
-                  ),
-                  PopupMenuItem(value: _CardAction.delete, child: Text('حذف')),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
+                PopupMenuItem(
+                  value: _CardAction.rename,
+                  child: Text('إعادة تسمية'),
+                ),
+                PopupMenuItem(value: _CardAction.delete, child: Text('حذف')),
+              ],
+            ),
+          ],
+        ),
+      ],
     ),
   );
 }
@@ -230,15 +286,9 @@ class _Empty extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.dashboard_customize_outlined,
-            size: 72,
-            color: Theme.of(context).colorScheme.outline,
-          ),
-          const SizedBox(height: 16),
           Text(
             'لا توجد قوالب بعد',
-            style: Theme.of(context).textTheme.titleLarge,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
           const Text(

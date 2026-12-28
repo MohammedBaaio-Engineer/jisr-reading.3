@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 /// طريقة تحديد الفراغ.
-enum ShapeKind { rect, ellipse, polygon, magic }
+enum ShapeKind { rect, ellipse, polygon, magic, chroma }
 
 /// شكل الفراغ. كل الإحداثيات نسبية (0..1) من عرض الصورة وارتفاعها، وهذا ما يسمح
 /// باستبدال صورة القالب بمقاس مختلف مع بقاء الشكل في مكانه.
@@ -14,6 +14,8 @@ class ShapeSpec {
     this.closed = false,
     this.seed,
     this.sensitivity = 0.35,
+    this.key,
+    this.everywhere = true,
   });
 
   const ShapeSpec.initial()
@@ -22,17 +24,19 @@ class ShapeSpec {
       points = const [],
       closed = false,
       seed = null,
-      sensitivity = 0.35;
+      sensitivity = 0.35,
+      key = null,
+      everywhere = true;
 
   final ShapeKind kind;
 
-  /// حدود المستطيل أو البيضاوي.
+  /// حدود المستطيل أو البيضاوي أو المنطقة الشفافة.
   final Rect box;
 
   /// رؤوس المضلّع أو حدود المنطقة التي وجدتها اللمسة التلقائية.
   final List<Offset> points;
 
-  /// هل أُغلق المضلّع؟
+  /// هل أُغلق المضلّع، أو وُجدت المنطقة الشفافة؟
   final bool closed;
 
   /// مكان اللمسة التلقائية، لإعادة الحساب عند تغيير الحساسية.
@@ -41,10 +45,17 @@ class ShapeSpec {
   /// حساسية اللمسة التلقائية (0..1).
   final double sensitivity;
 
+  /// لون الكرومة 0xRRGGBB؛ ‏null يعني شفافية الصورة نفسها.
+  final int? key;
+
+  /// إزالة كل المناطق المشابهة للّون، لا المنطقة الملموسة وحدها.
+  final bool everywhere;
+
   bool get usesPoints => kind == ShapeKind.polygon || kind == ShapeKind.magic;
 
   bool get isValid {
     if (usesPoints) return closed && points.length >= 3 && _area(points) > 1e-5;
+    if (kind == ShapeKind.chroma && !closed) return false;
     return box.width > 0.005 && box.height > 0.005;
   }
 
@@ -55,6 +66,8 @@ class ShapeSpec {
     bool? closed,
     Offset? seed,
     double? sensitivity,
+    int? Function()? key,
+    bool? everywhere,
   }) => ShapeSpec(
     kind: kind ?? this.kind,
     box: box ?? this.box,
@@ -62,6 +75,8 @@ class ShapeSpec {
     closed: closed ?? this.closed,
     seed: seed ?? this.seed,
     sensitivity: sensitivity ?? this.sensitivity,
+    key: key == null ? this.key : key(),
+    everywhere: everywhere ?? this.everywhere,
   );
 
   /// حدود الشكل النسبية.
@@ -83,6 +98,7 @@ class ShapeSpec {
     Offset scale(Offset p) => Offset(p.dx * size.width, p.dy * size.height);
     switch (kind) {
       case ShapeKind.rect:
+      case ShapeKind.chroma:
         return [
           box.topLeft,
           box.topRight,
@@ -129,6 +145,8 @@ class ShapeSpec {
     'closed': closed,
     if (seed != null) 'seed': [seed!.dx, seed!.dy],
     'sensitivity': sensitivity,
+    if (key != null) 'key': key,
+    'everywhere': everywhere,
   };
 
   factory ShapeSpec.fromJson(Map<String, dynamic> j) {
@@ -144,6 +162,9 @@ class ShapeSpec {
       closed: j['closed'] as bool,
       seed: s == null ? null : Offset(d(s[0]), d(s[1])),
       sensitivity: d(j['sensitivity']),
+      key: j['key'] as int?,
+      // غير موجود في قوالب الإصدار الأول.
+      everywhere: j['everywhere'] as bool? ?? true,
     );
   }
 

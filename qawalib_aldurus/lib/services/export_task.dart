@@ -32,6 +32,9 @@ class ExportFiles {
 
   File get job => File(p.join(dir.path, 'job.json'));
   File get result => File(p.join(dir.path, 'result.json'));
+
+  /// المقطع المعالَج مرة واحدة قبل تكراره.
+  File get clip => File(p.join(dir.path, 'clip.mov'));
   File get topLayer => File(p.join(dir.path, 'top.rgba'));
 }
 
@@ -61,34 +64,45 @@ class ExportTaskHandler extends TaskHandler {
       final job =
           jsonDecode(await files.job.readAsString()) as Map<String, dynamic>;
       final output = job['output'] as String;
-      final durationMs = job['durationMs'] as int;
       if (_cancelled) return await _finish(files, {'type': 'cancelled'});
 
-      final done = Completer<void>();
-      _session = await FFmpegKit.executeWithArgumentsAsync(
-        (job['args'] as List).cast<String>(),
-        (_) {
-          if (!done.isCompleted) done.complete();
-        },
-        null,
-        (stats) => _onProgress(stats.getTime().toDouble(), durationMs),
-      );
-      // ربما ضُغط "إلغاء" قبل أن نعرف رقم الجلسة.
-      if (_cancelled) await FFmpegKit.cancel(_session!.getSessionId());
-      await done.future;
+      var before = 0.0;
+      for (final step in (job['steps'] as List).cast<Map<String, dynamic>>()) {
+        final durationMs = step['durationMs'] as int;
+        final weight = (step['weight'] as num).toDouble(), base = before;
+        final done = Completer<void>();
+        _session = await FFmpegKit.executeWithArgumentsAsync(
+          (step['args'] as List).cast<String>(),
+          (_) {
+            if (!done.isCompleted) done.complete();
+          },
+          null,
+          (stats) {
+            if (durationMs <= 0) return;
+            final t = (stats.getTime() / durationMs).clamp(0.0, 1.0);
+            _onProgress(base + weight * t);
+          },
+        );
+        // ربما ضُغط "إلغاء" قبل أن نعرف رقم الجلسة.
+        if (_cancelled) await FFmpegKit.cancel(_session!.getSessionId());
+        await done.future;
 
-      final code = await _session!.getReturnCode();
-      if (_cancelled || ReturnCode.isCancel(code)) {
-        await _deleteQuietly(File(output));
-        return await _finish(files, {'type': 'cancelled'});
-      }
-      if (!ReturnCode.isSuccess(code)) {
-        final log = await _session!.getAllLogsAsString() ?? '';
-        await _deleteQuietly(File(output));
-        return await _finish(files, {
-          'type': 'failed',
-          'details': log.length > 1500 ? log.substring(log.length - 1500) : log,
-        });
+        final code = await _session!.getReturnCode();
+        if (_cancelled || ReturnCode.isCancel(code)) {
+          await _deleteQuietly(File(output));
+          return await _finish(files, {'type': 'cancelled'});
+        }
+        if (!ReturnCode.isSuccess(code)) {
+          final log = await _session!.getAllLogsAsString() ?? '';
+          await _deleteQuietly(File(output));
+          return await _finish(files, {
+            'type': 'failed',
+            'details': log.length > 1500
+                ? log.substring(log.length - 1500)
+                : log,
+          });
+        }
+        before += weight;
       }
 
       var inGallery = true;
@@ -107,9 +121,9 @@ class ExportTaskHandler extends TaskHandler {
     }
   }
 
-  void _onProgress(double timeMs, int durationMs) {
-    if (_finished || _cancelled || durationMs <= 0) return;
-    final percent = (timeMs * 100 / durationMs).clamp(0, 99).floor();
+  void _onProgress(double fraction) {
+    if (_finished || _cancelled) return;
+    final percent = (fraction * 100).clamp(0, 99).floor();
     if (percent == _lastPercent) return;
     _lastPercent = percent;
     FlutterForegroundTask.sendDataToMain({
@@ -131,6 +145,7 @@ class ExportTaskHandler extends TaskHandler {
     await tmp.writeAsString(jsonEncode(result), flush: true);
     await tmp.rename(files.result.path);
     await _deleteQuietly(files.topLayer);
+    await _deleteQuietly(files.clip);
     FlutterForegroundTask.sendDataToMain(result);
     if (result['type'] != 'cancelled') {
       try {

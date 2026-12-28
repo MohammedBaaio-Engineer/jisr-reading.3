@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../models/effects.dart';
+import '../models/montage.dart';
 import 'color_grade.dart';
 import 'placement.dart';
 
@@ -42,17 +43,185 @@ class ComposeSpec {
   final bool copyAudio;
 }
 
-List<String> buildExportArgs(ComposeSpec s, String output) => [
-  '-y',
-  '-i',
-  s.videoPath,
-  ..._topInput(s),
-  '-filter_complex',
-  '${buildFilterGraph(s)}[out]',
-  '-map',
-  '[out]',
-  '-map',
-  '0:a:0?',
+/// أمر FFmpeg واحد. [weight] نصيبه من شريط التقدم.
+class ExportStep {
+  const ExportStep(this.args, this.durationMs, this.weight);
+  final List<String> args;
+  final int durationMs;
+  final double weight;
+
+  Map<String, dynamic> toJson() => {
+    'args': args,
+    'durationMs': durationMs,
+    'weight': weight,
+  };
+}
+
+/// خطوات التصدير. التكرار يحتاج خطوتين: يُعالَج المقطع مرة واحدة إلى [clipPath]،
+/// ثم يُكرَّر الناتج دون إعادة ترميز؛ فساعة من التكرار لا تكلّف أكثر من مقطعها.
+List<ExportStep> buildExportSteps(
+  ComposeSpec s,
+  Montage m,
+  MontagePlan p, {
+  required bool hasAudio,
+  required String clipPath,
+  required String output,
+}) {
+  final original = hasAudio && m.originalVolume > 0;
+  final sound = m.sound != null && m.sound!.volume > 0 ? m.sound : null;
+  final untouched =
+      !p.isTrimmed &&
+      p.speed == 1 &&
+      p.totalMs == p.playedMs &&
+      sound == null &&
+      (!original || m.volume == 1);
+  final video = [
+    '-y',
+    if (p.clipStart > 0) ...['-ss', _sec(p.clipStart)],
+    if (p.isTrimmed) ...['-t', _sec(p.clipMs)],
+    '-i',
+    s.videoPath,
+    ..._topInput(s),
+  ];
+
+  if (untouched) {
+    return [
+      ExportStep(
+        [
+          ...video,
+          '-filter_complex',
+          '${buildFilterGraph(s)}[out]',
+          '-map',
+          '[out]',
+          if (original) ...[
+            '-map',
+            '0:a:0',
+            if (s.copyAudio) ...['-c:a', 'copy'] else ..._aac,
+          ],
+          ..._x264,
+          ..._mp4,
+          output,
+        ],
+        p.totalMs,
+        1,
+      ),
+    ];
+  }
+
+  final speed = p.speed;
+  final time = [
+    if (speed != 1) 'setpts=PTS/${speed.toStringAsFixed(6)}',
+    // التسريع يضاعف عدد الإطارات في الثانية؛ 30 تكفي.
+    if (speed > 1) 'fps=30',
+  ].join(',');
+  final originalChain = [
+    ..._tempo(speed),
+    'volume=${m.originalVolume.toStringAsFixed(3)}',
+  ].join(',');
+  final soundInput = sound == null
+      ? const <String>[]
+      : ['-ss', _sec(sound.startMs), '-i', sound.path];
+
+  /// يخلط صوت الفيديو مع الصوت المضاف، ويكمل الباقي بالصمت.
+  String mix(String original, String? sound) => [
+    if (sound != null && original.isNotEmpty) ...[
+      '$original[o]',
+      '$sound[s]',
+      '[o][s]amix=inputs=2:duration=longest:normalize=0,'
+          'alimiter=limit=0.97:level=false,apad[a]',
+    ] else
+      '${sound ?? original},apad[a]',
+  ].join(';');
+  String soundChain(int input) =>
+      '[$input:a:0]volume=${sound!.volume.toStringAsFixed(3)}';
+
+  if (!p.loops) {
+    final freeze = p.freezeMs > 0
+        ? ',tpad=stop_mode=clone:stop_duration=${_sec(p.freezeMs + 1000)}'
+        : '';
+    final audio = original || sound != null
+        ? mix(
+            original ? '[0:a:0]$originalChain' : '',
+            sound == null ? null : soundChain(2),
+          )
+        : '';
+    return [
+      ExportStep(
+        [
+          ...video,
+          ...soundInput,
+          '-filter_complex',
+          '${buildFilterGraph(s, time: time)}$freeze[out]'
+              '${audio.isEmpty ? '' : ';$audio'}',
+          '-map',
+          '[out]',
+          if (audio.isNotEmpty) ...['-map', '[a]', ..._aac],
+          ..._x264,
+          '-t',
+          _sec(p.totalMs),
+          ..._mp4,
+          output,
+        ],
+        p.totalMs,
+        1,
+      ),
+    ];
+  }
+
+  final clipCost = p.playedMs / (p.playedMs + p.totalMs * 0.03);
+  final audio = original || sound != null
+      ? mix(
+          original ? '[0:a:0]aresample=async=1' : '',
+          sound == null ? null : soundChain(1),
+        )
+      : '';
+  return [
+    ExportStep(
+      [
+        ...video,
+        '-filter_complex',
+        '${buildFilterGraph(s, time: time)}[out]'
+            // الصوت بطول المقطع تماماً حتى لا ينزاح مع كل تكرار.
+            '${original ? ';[0:a:0]$originalChain,apad[a]' : ''}',
+        '-map',
+        '[out]',
+        if (original) ...['-map', '[a]', '-c:a', 'pcm_s16le', '-ac', '2'],
+        ..._x264,
+        '-t',
+        _sec(p.playedMs),
+        clipPath,
+      ],
+      p.playedMs,
+      clipCost,
+    ),
+    ExportStep(
+      [
+        '-y',
+        '-stream_loop',
+        '-1',
+        '-i',
+        clipPath,
+        ...soundInput,
+        if (audio.isNotEmpty) ...['-filter_complex', audio],
+        '-map',
+        '0:v:0',
+        '-c:v',
+        'copy',
+        if (audio.isNotEmpty) ...['-map', '[a]', ..._aac],
+        '-t',
+        _sec(p.totalMs),
+        ..._mp4,
+        output,
+      ],
+      p.totalMs,
+      1 - clipCost,
+    ),
+  ];
+}
+
+const _aac = ['-c:a', 'aac', '-b:a', '192k'];
+const _mp4 = ['-map_metadata', '-1', '-movflags', '+faststart'];
+const _x264 = [
   '-c:v',
   'libx264',
   '-preset',
@@ -69,13 +238,21 @@ List<String> buildExportArgs(ComposeSpec s, String output) => [
   'bt709',
   '-color_range',
   'tv',
-  if (s.copyAudio) ...['-c:a', 'copy'] else ...['-c:a', 'aac', '-b:a', '192k'],
-  '-map_metadata',
-  '-1',
-  '-movflags',
-  '+faststart',
-  output,
 ];
+
+String _sec(int ms) => (ms / 1000).toStringAsFixed(3);
+
+/// تغيير السرعة دون تغيير طبقة الصوت. المرشّح لا يقبل أقل من النصف دفعة واحدة.
+List<String> _tempo(double speed) {
+  final out = <String>[];
+  var s = speed;
+  while (s < 0.5) {
+    out.add('atempo=0.5');
+    s /= 0.5;
+  }
+  if ((s - 1).abs() > 1e-6) out.add('atempo=${s.toStringAsFixed(6)}');
+  return out;
+}
 
 List<String> buildSnapshotArgs(ComposeSpec s, Duration at, String output) => [
   '-y',
@@ -109,8 +286,8 @@ List<String> _topInput(ComposeSpec s) => [
   s.topLayerPath,
 ];
 
-/// يبني سلسلة المرشّحات دون اسم المخرج الأخير.
-String buildFilterGraph(ComposeSpec s) {
+/// يبني سلسلة المرشّحات دون اسم المخرج الأخير. [time] مرشّحات تسبق التركيب.
+String buildFilterGraph(ComposeSpec s, {String time = ''}) {
   const toYuv709 = 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p';
   final canvas = Rect.fromLTWH(
     0,
@@ -127,6 +304,7 @@ String buildFilterGraph(ComposeSpec s) {
   final fill = s.effects.blurFill && !covers;
 
   final source = [
+    if (time.isNotEmpty) time,
     if (s.assumeBt709) 'setparams=colorspace=bt709',
     // لا أثر له إلا إن كانت بكسلات الفيديو غير مربعة.
     'scale=${s.videoSize.width.round()}:${s.videoSize.height.round()}',

@@ -5,9 +5,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:material_ui/material_ui.dart';
 
+import '../core/chroma.dart';
 import '../core/magic_select.dart';
+import '../core/top_layer.dart';
+import '../models/effects.dart';
 import '../models/shape_spec.dart';
 import '../services/image_loader.dart';
+import '../theme.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/rect_drag.dart';
 
@@ -17,10 +21,14 @@ class ShapeEditorScreen extends StatefulWidget {
     super.key,
     required this.base,
     required this.initial,
+    this.detect = false,
   });
 
   final LoadedImage base;
   final ShapeSpec initial;
+
+  /// البحث عن مكان الفيديو تلقائياً عند الفتح.
+  final bool detect;
 
   @override
   State<ShapeEditorScreen> createState() => _ShapeEditorScreenState();
@@ -41,6 +49,25 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
   bool _computing = false;
   bool _computeAgain = false;
 
+  /// الصورة بعد إزالة المنطقة الشفافة، في وضع الكرومة فقط.
+  ui.Image? _cut;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.detect) {
+      _detect();
+    } else if (_shape.kind == ShapeKind.chroma) {
+      _runChroma();
+    }
+  }
+
+  @override
+  void dispose() {
+    _cut?.dispose();
+    super.dispose();
+  }
+
   Size get _imageSize => Size(
     widget.base.pixels.width.toDouble(),
     widget.base.pixels.height.toDouble(),
@@ -48,6 +75,8 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
 
   List<Offset> get _handles => _shape.usesPoints
       ? _shape.points
+      : _shape.kind == ShapeKind.chroma
+      ? const []
       : [for (final h in RectHandle.all) h.on(_shape.box)];
 
   void _remember() {
@@ -61,10 +90,15 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
       _shape = _history.removeLast();
       _selected = null;
     });
+    if (_shape.kind == ShapeKind.chroma) _runChroma();
   }
 
   void _setKind(ShapeKind kind) {
     if (kind == _shape.kind) return;
+    if (kind == ShapeKind.chroma) {
+      _detect();
+      return;
+    }
     _remember();
     setState(() {
       _selected = null;
@@ -129,6 +163,15 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
     }
 
     switch (_shape.kind) {
+      case ShapeKind.chroma:
+        _remember();
+        setState(() {
+          _shape = _shape.copyWith(
+            seed: n,
+            key: () => colorAt(widget.base.pixels, n),
+          );
+        });
+        _runChroma(announceFailure: true);
       case ShapeKind.magic:
         _remember();
         setState(() {
@@ -271,9 +314,84 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
     }
   }
 
+  // ---- الكرومة ----
+
+  /// يبحث عن مكان الفيديو. إن لم يجد يفتح وضع الكرومة بانتظار لمسة.
+  Future<void> _detect() async {
+    if (_computing) return;
+    setState(() => _computing = true);
+    final found = await compute(autoDetectGap, widget.base.pixels);
+    if (!mounted) return;
+    _remember();
+    setState(() {
+      _computing = false;
+      _selected = null;
+      _shape =
+          found ??
+          _shape.copyWith(
+            kind: ShapeKind.chroma,
+            closed: false,
+            points: const [],
+            sensitivity: 0.35,
+          );
+    });
+    if (found != null) {
+      await _runChroma();
+    } else {
+      _setCut(null);
+      showMessage(
+        context,
+        'لم أجد مكاناً واضحاً للفيديو. المس اللون الذي تريد إزالته، '
+        'أو اختر شكلاً من الأسفل.',
+      );
+    }
+  }
+
+  void _setCut(ui.Image? image) {
+    final old = _cut;
+    setState(() => _cut = image);
+    old?.dispose();
+  }
+
+  Future<void> _runChroma({bool announceFailure = false}) async {
+    if (_computing) {
+      _computeAgain = true;
+      return;
+    }
+    setState(() => _computing = true);
+    try {
+      (ShapeSpec, Uint8List)? done;
+      do {
+        _computeAgain = false;
+        done = await compute(_cutOut, (widget.base.pixels, _shape));
+        if (!mounted || _shape.kind != ShapeKind.chroma) return;
+      } while (_computeAgain);
+      if (done == null) {
+        setState(() => _shape = _shape.copyWith(closed: false));
+        _setCut(null);
+        if (announceFailure) {
+          showMessage(
+            context,
+            'المنطقة صغيرة جداً. زِد الحساسية أو المس غيرها.',
+          );
+        }
+        return;
+      }
+      final px = widget.base.pixels;
+      final image = await imageFromPremultiplied(done.$2, px.width, px.height);
+      if (!mounted) return image.dispose();
+      setState(() => _shape = done!.$1);
+      _setCut(image);
+    } finally {
+      if (mounted) setState(() => _computing = false);
+    }
+  }
+
   // ---- الواجهة ----
 
   String get _hint => switch (_shape.kind) {
+    ShapeKind.chroma when _shape.isValid => 'المربعات هي المنطقة الشفافة، والفيديو يظهر تحتها. المس لوناً آخر لتغييرها.',
+    ShapeKind.chroma => 'المس اللون الذي تريد أن يصير شفافاً.',
     ShapeKind.rect || ShapeKind.ellipse =>
       'اسحب المقابض لضبط الحدود، أو اسحب من الداخل لنقل الشكل.',
     ShapeKind.polygon when !_shape.closed =>
@@ -342,7 +460,8 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
                 ),
               ),
             ),
-            if (_shape.kind == ShapeKind.magic)
+            if (_shape.kind == ShapeKind.magic ||
+                _shape.kind == ShapeKind.chroma)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
@@ -351,13 +470,47 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
                     Expanded(
                       child: Slider(
                         value: _shape.sensitivity,
-                        onChanged: (v) => setState(
-                          () => _shape = _shape.copyWith(sensitivity: v),
-                        ),
+                        // شفافية الصورة نفسها لا تحتاج حساسية.
+                        onChanged:
+                            _shape.kind == ShapeKind.chroma &&
+                                _shape.key == null
+                            ? null
+                            : (v) => setState(
+                                () => _shape = _shape.copyWith(sensitivity: v),
+                              ),
                         onChangeStart: (_) => _remember(),
-                        onChangeEnd: (_) => _runMagic(),
+                        onChangeEnd: (_) => _shape.kind == ShapeKind.chroma
+                            ? _runChroma()
+                            : _runMagic(),
                       ),
                     ),
+                  ],
+                ),
+              ),
+            if (_shape.kind == ShapeKind.chroma)
+              SizedBox(
+                height: 48,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  spacing: 8,
+                  children: [
+                    TextButton.icon(
+                      onPressed: _computing ? null : _detect,
+                      icon: const Icon(Icons.search),
+                      label: const Text('تحديد تلقائي'),
+                    ),
+                    if (_shape.seed != null)
+                      FilterChip(
+                        label: const Text('كل المناطق المشابهة'),
+                        selected: _shape.everywhere,
+                        onSelected: (v) {
+                          _remember();
+                          setState(
+                            () => _shape = _shape.copyWith(everywhere: v),
+                          );
+                          _runChroma();
+                        },
+                      ),
                   ],
                 ),
               ),
@@ -425,10 +578,11 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
                 showSelectedIcon: false,
                 segments: [
                   for (final (kind, icon, label) in const [
+                    (ShapeKind.chroma, Icons.grid_on, 'شفافة'),
                     (ShapeKind.rect, Icons.crop_square, 'مستطيل'),
                     (ShapeKind.ellipse, Icons.circle_outlined, 'دائرة'),
                     (ShapeKind.polygon, Icons.polyline_outlined, 'مضلّع'),
-                    (ShapeKind.magic, Icons.auto_fix_high, 'لمسة تلقائية'),
+                    (ShapeKind.magic, Icons.touch_app_outlined, 'لمسة'),
                   ])
                     ButtonSegment(
                       value: kind,
@@ -454,6 +608,7 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
   Widget _canvas(Size view) {
     final painter = _ShapePainter(
       image: widget.base.image,
+      cut: _shape.kind == ShapeKind.chroma && _shape.closed ? _cut : null,
       shape: _shape,
       handles: _handles,
       selected: _selected,
@@ -533,12 +688,14 @@ class _ShapeEditorScreenState extends State<ShapeEditorScreen> {
 class _ShapePainter extends CustomPainter {
   const _ShapePainter({
     required this.image,
+    this.cut,
     required this.shape,
     required this.handles,
     required this.selected,
   });
 
   final ui.Image image;
+  final ui.Image? cut;
   final ShapeSpec shape;
   final List<Offset> handles;
   final int? selected;
@@ -548,6 +705,18 @@ class _ShapePainter extends CustomPainter {
 
   /// [zoom] تكبير اللوحة الحالي، لتبقى الخطوط والنقاط بسماكتها المعتادة.
   void paintScaled(Canvas canvas, Size size, double zoom) {
+    if (shape.kind == ShapeKind.chroma) {
+      final hole = cut;
+      if (hole != null) _checkerboard(canvas, size);
+      final img = hole ?? image;
+      canvas.drawImageRect(
+        img,
+        Offset.zero & Size(img.width.toDouble(), img.height.toDouble()),
+        Offset.zero & size,
+        Paint()..filterQuality = FilterQuality.medium,
+      );
+      return;
+    }
     canvas.drawImageRect(
       image,
       Offset.zero & Size(image.width.toDouble(), image.height.toDouble()),
@@ -575,7 +744,7 @@ class _ShapePainter extends CustomPainter {
         path,
         line
           ..strokeWidth = 1.8 / zoom
-          ..color = const Color(0xFF00E5A0),
+          ..color = AppColors.accent,
       );
 
     final dense = handles.length > 24;
@@ -595,17 +764,43 @@ class _ShapePainter extends CustomPainter {
           r,
           Paint()
             ..color = i == selected
-                ? const Color(0xFFFFC107)
+                ? const Color(0xFFFF6B3D)
                 : isFirstOpen
-                ? const Color(0xFF00E5A0)
+                ? AppColors.accent
                 : Colors.white,
         );
     }
   }
 
+  void _checkerboard(Canvas canvas, Size size) {
+    const cell = 9.0;
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0xFF6E6E6E),
+    );
+    final gray = Paint()..color = const Color(0xFF4A4A4A);
+    final path = Path();
+    for (var y = 0; y * cell < size.height; y++) {
+      for (var x = y % 2; x * cell < size.width; x += 2) {
+        path.addRect(
+          Rect.fromLTWH(
+            x * cell,
+            y * cell,
+            math.min(cell, size.width - x * cell),
+            math.min(cell, size.height - y * cell),
+          ),
+        );
+      }
+    }
+    canvas.drawPath(path, gray);
+  }
+
   @override
   bool shouldRepaint(_ShapePainter old) =>
-      old.shape != shape || old.selected != selected || old.image != image;
+      old.cut != cut ||
+      old.shape != shape ||
+      old.selected != selected ||
+      old.image != image;
 }
 
 class _MagnifierPainter extends CustomPainter {
@@ -632,7 +827,7 @@ class _MagnifierPainter extends CustomPainter {
     ).paintScaled(canvas, view, zoom);
     canvas.restore();
     final cross = Paint()
-      ..color = const Color(0xFFFFC107)
+      ..color = const Color(0xFFFF6B3D)
       ..strokeWidth = 1.5;
     canvas
       ..drawLine(
@@ -649,4 +844,25 @@ class _MagnifierPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MagnifierPainter old) => true;
+}
+
+/// في isolate: حدود المنطقة الشفافة والصورة بعد إزالتها.
+(ShapeSpec, Uint8List)? _cutOut((PixelImage, ShapeSpec) a) {
+  final (img, s) = a;
+  final shape = resolveChroma(img, s);
+  if (shape == null) return null;
+  return (
+    shape,
+    buildTopLayer(
+      TopLayerRequest(
+        image: img,
+        polygon: shape.toPolygon(
+          Size(img.width.toDouble(), img.height.toDouble()),
+        ),
+        chroma: ChromaKey.of(shape),
+        effects: const Effects(),
+        premultiply: true,
+      ),
+    ),
+  );
 }

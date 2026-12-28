@@ -1,24 +1,44 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:gal/gal.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 
 import '../app.dart';
 import '../models/lesson_template.dart';
 import '../models/shape_spec.dart';
+import '../models/video_framing.dart';
 import '../services/editor_controller.dart';
 import '../services/export_service.dart';
 import '../services/export_task.dart' show galleryAlbum;
+import '../services/timeline_player.dart';
+import '../theme.dart';
 import '../widgets/composite_preview.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/effects_panel.dart';
-import '../widgets/play_bar.dart';
+import '../widgets/montage_panels.dart';
+import '../widgets/timeline_view.dart';
 import 'crop_screen.dart';
 import 'export_screen.dart';
 import 'shape_editor_screen.dart';
+
+/// لوحات الأدوات التي تُفتح مكان الخط الزمني.
+enum _Panel {
+  place('الموضع'),
+  sound('الصوت'),
+  length('المدة'),
+  speed('السرعة'),
+  edges('الحواف'),
+  colors('الألوان'),
+  ornaments('الزخارف');
+
+  const _Panel(this.title);
+  final String title;
+}
 
 class EditorScreen extends StatefulWidget {
   const EditorScreen({super.key, required this.template, this.isNew = false});
@@ -37,6 +57,7 @@ class _EditorScreenState extends State<EditorScreen>
   late final _c = EditorController(widget.template, isNew: widget.isNew);
   final _picker = ImagePicker();
   ui.FragmentProgram? _sharpen;
+  _Panel? _panel;
 
   @override
   void initState() {
@@ -52,34 +73,40 @@ class _EditorScreenState extends State<EditorScreen>
       });
     }
     await _c.init();
-    if (widget.isNew && mounted && _c.base != null) await _editShape();
+    if (widget.isNew && mounted && _c.base != null) {
+      await _editShape(detect: true);
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) _c.video?.pause();
+    if (state == AppLifecycleState.paused) _c.player?.pause();
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    exportService.discardVideoCopy(_c.videoPath);
+    exportService.discardCopy(_c.videoPath);
+    exportService.discardCopy(_c.montage.sound?.path);
     _c.dispose();
     super.dispose();
   }
 
   // ---- الأوامر ----
 
-  Future<void> _editShape() async {
+  Future<void> _editShape({bool detect = false}) async {
     final base = _c.base;
     if (base == null) return;
-    await _c.video?.pause();
+    await _c.player?.pause();
     if (!mounted) return;
     final shape = await Navigator.push<ShapeSpec>(
       context,
       MaterialPageRoute(
-        builder: (_) =>
-            ShapeEditorScreen(base: base, initial: _c.template.shape),
+        builder: (_) => ShapeEditorScreen(
+          base: base,
+          initial: _c.template.shape,
+          detect: detect,
+        ),
       ),
     );
     if (shape != null && mounted) _c.setShape(shape);
@@ -98,7 +125,7 @@ class _EditorScreenState extends State<EditorScreen>
     final old = _c.videoPath;
     try {
       await withProgress(context, 'فتح الفيديو…', () => _c.setVideo(path));
-      if (old != path) await exportService.discardVideoCopy(old);
+      if (old != path) await exportService.discardCopy(old);
     } catch (_) {
       if (mounted) {
         showMessage(context, 'هذا الفيديو لا يمكن تشغيله على جهازك.');
@@ -106,16 +133,67 @@ class _EditorScreenState extends State<EditorScreen>
     }
   }
 
+  Future<void> _pickSoundFromVideo() async {
+    final XFile? file;
+    try {
+      file = await _picker.pickVideo(source: ImageSource.gallery);
+    } catch (_) {
+      if (mounted) showMessage(context, 'تعذّر فتح المعرض.');
+      return;
+    }
+    if (file != null) await _useSound(file.path, 'صوت من فيديو');
+  }
+
+  Future<void> _pickSoundFile() async {
+    final PlatformFile? file;
+    try {
+      file = await FilePicker.pickFile(type: FileType.audio);
+    } catch (_) {
+      if (mounted) showMessage(context, 'تعذّر فتح الملفات.');
+      return;
+    }
+    final path = file?.path;
+    if (path != null) {
+      await _useSound(path, p.basenameWithoutExtension(file!.name));
+    }
+  }
+
+  Future<void> _useSound(String path, String name) async {
+    if (!mounted) return;
+    try {
+      await withProgress(
+        context,
+        'قراءة الصوت…',
+        () => _c.setSound(path, name),
+      );
+    } on NoSoundException {
+      if (mounted) showMessage(context, 'هذا الملف لا يحتوي على صوت.');
+    } catch (_) {
+      if (mounted) showMessage(context, 'تعذّر تشغيل هذا الصوت على جهازك.');
+    }
+  }
+
+  Future<void> _removeSound() async {
+    final path = _c.montage.sound?.path;
+    await _c.removeSound();
+    await exportService.discardCopy(path);
+  }
+
   Future<void> _crop() async {
     final v = _c.video;
     if (v == null) return;
+    await _c.player?.pause();
+    if (!mounted) return;
     final crop = await Navigator.push<Rect>(
       context,
       MaterialPageRoute(
         builder: (_) => CropScreen(video: v, initial: _c.template.framing.crop),
       ),
     );
-    if (crop != null && mounted) _c.setCrop(crop);
+    if (!mounted) return;
+    if (crop != null) _c.setCrop(crop);
+    await v.pause();
+    await _c.player?.seek(_c.player!.position);
   }
 
   Future<void> _replaceImage() async {
@@ -130,7 +208,7 @@ class _EditorScreenState extends State<EditorScreen>
       if (!mounted) return;
       showMessage(
         context,
-        ratioChanged
+        ratioChanged && _c.template.shape.kind != ShapeKind.chroma
             ? 'أبعاد الصورة الجديدة مختلفة؛ راجع موضع الفراغ.'
             : 'استُبدلت الصورة وبقي الشكل كما هو.',
       );
@@ -162,8 +240,9 @@ class _EditorScreenState extends State<EditorScreen>
   Future<void> _snapshot() async {
     final video = _c.sourceVideo;
     if (video == null) return;
-    await _c.video!.pause();
-    final at = _c.video!.value.position;
+    final player = _c.player!;
+    await player.pause();
+    final at = Duration(milliseconds: player.plan.sourceAt(player.position));
     if (!mounted) return;
     try {
       final (path, saved) = await withProgress(
@@ -215,7 +294,8 @@ class _EditorScreenState extends State<EditorScreen>
     } else {
       final video = _c.sourceVideo;
       if (video == null) return;
-      await _c.video!.pause();
+      final player = _c.player!;
+      await player.pause();
       if (!mounted) return;
       final t = _c.template;
       final ok = await confirm(
@@ -223,12 +303,12 @@ class _EditorScreenState extends State<EditorScreen>
         title: 'تصدير الفيديو',
         body:
             'المقاس: ${t.width} × ${t.height}\n'
-            'المدة: ${formatDuration(video.duration)}\n\n'
+            'المدة: ${formatDuration(Duration(milliseconds: player.plan.totalMs))}\n\n'
             'يمكنك مغادرة التطبيق أثناء التصدير.',
         action: 'ابدأ',
       );
       if (!ok || !mounted) return;
-      exportService.start(t, video);
+      exportService.start(t, video, _c.montage);
     }
     if (!mounted) return;
     await Navigator.push(
@@ -268,9 +348,10 @@ class _EditorScreenState extends State<EditorScreen>
     builder: (context, _) {
       final ready = _c.hasVideo && _c.template.shape.isValid;
       return PopScope(
-        canPop: !_c.dirty,
+        canPop: !_c.dirty && _panel == null,
         onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) _leave();
+          if (didPop) return;
+          _panel != null ? setState(() => _panel = null) : _leave();
         },
         child: Scaffold(
           appBar: AppBar(
@@ -300,22 +381,22 @@ class _EditorScreenState extends State<EditorScreen>
               children: [
                 Expanded(
                   child: Padding(
-                    padding: const EdgeInsets.all(12),
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
                     child: CompositePreview(controller: _c, sharpen: _sharpen),
                   ),
                 ),
-                if (_c.hasVideo)
-                  PlayBar(key: ValueKey(_c.videoPath), video: _c.video!)
-                else
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: FilledButton.tonalIcon(
-                      onPressed: _c.base == null ? null : _pickVideo,
-                      icon: const Icon(Icons.video_library_outlined),
-                      label: const Text('اختيار فيديو الشيخ'),
-                    ),
+                if (_c.player case final player?)
+                  _Transport(key: ObjectKey(player), player: player),
+                // ارتفاع ثابت: لا تتحرك المعاينة عند فتح لوحة أو إغلاقها.
+                Material(
+                  color: AppColors.surface,
+                  child: SizedBox(
+                    height: TimelineView.height + 76,
+                    child: _panel == null
+                        ? _timelineAndTools()
+                        : _openPanel(_panel!),
                   ),
-                _panel(context),
+                ),
               ],
             ),
           ),
@@ -324,56 +405,126 @@ class _EditorScreenState extends State<EditorScreen>
     },
   );
 
-  Widget _panel(BuildContext context) {
-    final e = _c.template.effects;
-    Widget page(Widget child) => SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-      child: child,
-    );
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainer,
-      child: DefaultTabController(
-        length: 4,
-        child: SizedBox(
-          height: 268,
-          child: Column(
-            children: [
-              const TabBar(
-                tabs: [
-                  Tab(text: 'القالب'),
-                  Tab(text: 'الفيديو'),
-                  Tab(text: 'الحواف'),
-                  Tab(text: 'الألوان'),
-                ],
-              ),
-              Expanded(
-                child: TabBarView(
-                  // السحب الأفقي محجوز للأشرطة.
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: [
-                    page(_templateTab()),
-                    page(_videoTab()),
-                    page(EdgeEffects(value: e, onChanged: _c.setEffects)),
-                    page(
-                      ColorEffects(
-                        value: e,
-                        onChanged: _c.setEffects,
-                        sharpenPreview: ui.ImageFilter.isShaderFilterSupported,
-                      ),
-                    ),
-                  ],
+  Widget _timelineAndTools() => Column(
+    children: [
+      SizedBox(
+        height: TimelineView.height,
+        child: _c.player == null
+            ? Center(
+                child: FilledButton.icon(
+                  onPressed: _c.base == null ? null : _pickVideo,
+                  icon: const Icon(Icons.add),
+                  label: const Text('إضافة فيديو الشيخ'),
                 ),
+              )
+            : TimelineView(
+                key: ObjectKey(_c.player),
+                controller: _c,
+                player: _c.player!,
+                onTap: (t) => switch (t) {
+                  Track.image => _editShape(),
+                  Track.video => setState(() => _panel = _Panel.place),
+                  Track.sound => setState(() => _panel = _Panel.sound),
+                },
               ),
-            ],
-          ),
-        ),
       ),
+      const Divider(height: 1),
+      SizedBox(height: 75, child: _tools()),
+    ],
+  );
+
+  Widget _tools() {
+    final image = _c.base != null, video = _c.hasVideo;
+    VoidCallback open(_Panel p) =>
+        () => setState(() => _panel = p);
+    return ListView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      children: [
+        for (final (icon, label, on, action) in [
+          (Icons.format_shapes, 'الفراغ', image, () => _editShape()),
+          (Icons.movie_outlined, 'الفيديو', image, _pickVideo),
+          (Icons.crop, 'قص الإطار', video, _crop),
+          (Icons.open_with, 'الموضع', video, open(_Panel.place)),
+          (Icons.music_note, 'الصوت', video, open(_Panel.sound)),
+          (Icons.timer_outlined, 'المدة', video, open(_Panel.length)),
+          (Icons.speed, 'السرعة', video, open(_Panel.speed)),
+          (Icons.blur_on, 'الحواف', image, open(_Panel.edges)),
+          (Icons.tune, 'الألوان', image, open(_Panel.colors)),
+          (Icons.layers_outlined, 'الزخارف', image, open(_Panel.ornaments)),
+          (Icons.image_outlined, 'تبديل الصورة', image, _replaceImage),
+        ])
+          _Tool(icon: icon, label: label, onTap: on ? action : null),
+      ],
     );
   }
 
-  Widget _templateTab() {
+  Widget _openPanel(_Panel panel) {
     final e = _c.template.effects;
-    final enabled = _c.base != null;
+    final player = _c.player;
+    return Column(
+      children: [
+        SizedBox(
+          height: 46,
+          child: Row(
+            children: [
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  panel.title,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              IconButton(
+                tooltip: 'تم',
+                onPressed: () => setState(() => _panel = null),
+                icon: const Icon(Icons.check, color: AppColors.accent),
+              ),
+              const SizedBox(width: 4),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Expanded(
+          child: SingleChildScrollView(
+            key: ValueKey(panel),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+            child: switch (panel) {
+              _Panel.place => _placePanel(),
+              _Panel.sound => SoundPanel(
+                value: _c.montage,
+                onChanged: _c.setMontage,
+                onPickVideo: _pickSoundFromVideo,
+                onPickFile: _pickSoundFile,
+                onRemove: _removeSound,
+              ),
+              _Panel.length => LengthPanel(
+                value: _c.montage,
+                plan: player!.plan,
+                onChanged: _c.setMontage,
+              ),
+              _Panel.speed => SpeedPanel(
+                value: _c.montage,
+                plan: player!.plan,
+                onChanged: _c.setMontage,
+              ),
+              _Panel.edges => EdgeEffects(value: e, onChanged: _c.setEffects),
+              _Panel.colors => ColorEffects(
+                value: e,
+                onChanged: _c.setEffects,
+                sharpenPreview: ui.ImageFilter.isShaderFilterSupported,
+              ),
+              _Panel.ornaments => _ornamentsPanel(),
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _placePanel() {
+    final e = _c.template.effects;
+    final zoom = _c.template.framing.zoom;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -382,17 +533,67 @@ class _EditorScreenState extends State<EditorScreen>
           runSpacing: 4,
           children: [
             OutlinedButton.icon(
-              onPressed: enabled ? _editShape : null,
-              icon: const Icon(Icons.format_shapes),
-              label: const Text('تعديل الفراغ'),
+              onPressed: _c.coverGap,
+              icon: const Icon(Icons.fullscreen),
+              label: const Text('ملء الفراغ'),
             ),
             OutlinedButton.icon(
-              onPressed: enabled ? _replaceImage : null,
-              icon: const Icon(Icons.image_outlined),
-              label: const Text('استبدال الصورة مع الإبقاء على الشكل'),
+              onPressed: _c.containInGap,
+              icon: const Icon(Icons.fit_screen_outlined),
+              label: const Text('الفيديو كاملاً'),
             ),
           ],
         ),
+        Row(
+          children: [
+            const SizedBox(width: 92, child: Text('الحجم')),
+            Expanded(
+              child: Slider(
+                min: VideoFraming.minZoom,
+                max: 3,
+                value: zoom.clamp(VideoFraming.minZoom, 3),
+                onChanged: _c.setZoom,
+              ),
+            ),
+            SizedBox(
+              width: 52,
+              child: Text(
+                '${(zoom * 100).round()}%',
+                textDirection: TextDirection.ltr,
+              ),
+            ),
+          ],
+        ),
+        const Text(
+          'الفيديو تحت الصورة: حرّكه بإصبع على المعاينة وكبّره بإصبعين.',
+          style: TextStyle(color: AppColors.dim),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: const Text('تعبئة مموّهة للفراغ الناقص'),
+          value: e.blurFill,
+          onChanged: (v) => _c.setEffects(e.copyWith(blurFill: v)),
+        ),
+        if (e.blurFill)
+          EffectSlider(
+            label: 'قوة التمويه',
+            value: e.blurStrength,
+            onChanged: (v) => _c.setEffects(e.copyWith(blurStrength: v)),
+          ),
+      ],
+    );
+  }
+
+  Widget _ornamentsPanel() {
+    final e = _c.template.effects;
+    if (_c.template.shape.kind == ShapeKind.chroma) {
+      return const Text(
+        'المنطقة الشفافة تُبقي الزخارف والكتابة فوق الفيديو تلقائياً.',
+      );
+    }
+    return Column(
+      children: [
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('إبقاء الزخارف فوق الفيديو'),
@@ -409,49 +610,80 @@ class _EditorScreenState extends State<EditorScreen>
       ],
     );
   }
+}
 
-  Widget _videoTab() {
-    final e = _c.template.effects;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
+class _Tool extends StatelessWidget {
+  const _Tool({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = onTap == null ? const Color(0xFF5A5A5A) : AppColors.text;
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: 66),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 24, color: color),
+              const SizedBox(height: 6),
+              Text(label, style: TextStyle(fontSize: 11, color: color)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// الوقت وزر التشغيل بين المعاينة والخط الزمني.
+class _Transport extends StatelessWidget {
+  const _Transport({super.key, required this.player});
+  final TimelinePlayer player;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: player,
+    builder: (context, _) {
+      String time(int ms) => formatDuration(Duration(milliseconds: ms));
+      return SizedBox(
+        height: 44,
+        child: Stack(
+          alignment: Alignment.center,
           children: [
-            OutlinedButton.icon(
-              onPressed: _c.base == null ? null : _pickVideo,
-              icon: const Icon(Icons.video_library_outlined),
-              label: Text(_c.hasVideo ? 'تغيير الفيديو' : 'اختيار فيديو'),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Text(
+                  '${time(player.position)} / ${time(player.plan.totalMs)}',
+                  textDirection: TextDirection.ltr,
+                  style: const TextStyle(fontSize: 12, color: AppColors.dim),
+                ),
+              ),
             ),
-            OutlinedButton.icon(
-              onPressed: _c.hasVideo ? _crop : null,
-              icon: const Icon(Icons.crop),
-              label: const Text('قص'),
+            IconButton(
+              tooltip: player.playing ? 'إيقاف' : 'تشغيل',
+              iconSize: 30,
+              onPressed: player.toggle,
+              icon: Icon(player.playing ? Icons.pause : Icons.play_arrow),
             ),
-            OutlinedButton.icon(
-              onPressed: _c.hasVideo ? _c.resetFraming : null,
-              icon: const Icon(Icons.center_focus_strong),
-              label: const Text('إعادة التوسيط'),
+            Align(
+              alignment: Alignment.centerRight,
+              child: IconButton(
+                tooltip: 'إلى البداية',
+                onPressed: () => player.seek(0),
+                icon: const Icon(Icons.replay, size: 20),
+              ),
             ),
           ],
         ),
-        const SizedBox(height: 8),
-        const Text('حرّك الفيديو بإصبع، وكبّره أو صغّره بإصبعين على المعاينة.'),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('تعبئة مموّهة للفراغ الناقص'),
-          subtitle: const Text('تظهر عندما لا يغطي الفيديو الفراغ كله'),
-          value: e.blurFill,
-          onChanged: (v) => _c.setEffects(e.copyWith(blurFill: v)),
-        ),
-        if (e.blurFill)
-          EffectSlider(
-            label: 'قوة التمويه',
-            value: e.blurStrength,
-            onChanged: (v) => _c.setEffects(e.copyWith(blurStrength: v)),
-          ),
-      ],
-    );
-  }
+      );
+    },
+  );
 }

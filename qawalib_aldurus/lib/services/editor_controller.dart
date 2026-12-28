@@ -6,14 +6,21 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:video_player/video_player.dart';
 
+import '../app.dart' show mediaTools;
+import '../core/chroma.dart';
 import '../core/placement.dart';
 import '../core/top_layer.dart';
 import '../models/effects.dart';
 import '../models/lesson_template.dart';
+import '../models/montage.dart';
 import '../models/shape_spec.dart';
 import '../models/video_framing.dart';
 import 'export_service.dart';
 import 'image_loader.dart';
+import 'timeline_player.dart';
+
+/// الملف المختار لا يحوي صوتاً.
+class NoSoundException implements Exception {}
 
 /// حالة شاشة التحرير: القالب، وصورته المصغّرة، والطبقة العليا، والفيديو.
 class EditorController extends ChangeNotifier {
@@ -31,8 +38,18 @@ class EditorController extends ChangeNotifier {
   /// صورة القالب والفراغ فيها مفتوح، جاهزة للرسم فوق الفيديو.
   ui.Image? topLayer;
 
-  VideoPlayerController? video;
+  /// يشغّل الفيديو والصوت المضاف على زمن الناتج.
+  TimelinePlayer? player;
+  VideoPlayerController? get video => player?.video;
   String? videoPath;
+
+  Montage _montage = const Montage();
+  Montage get montage => _montage;
+
+  /// صور شريط الفيديو موزّعة على مدته بالتساوي، وموجة الصوت المضاف.
+  static const thumbCount = 14;
+  List<ui.Image?> thumbs = List.filled(thumbCount, null);
+  ui.Image? waveform;
   String? loadError;
 
   bool _disposed = false;
@@ -104,8 +121,25 @@ class EditorController extends ChangeNotifier {
   void setCrop(ui.Rect crop) =>
       _setFraming(_template.framing.copyWith(crop: crop));
 
-  void resetFraming() =>
-      _setFraming(VideoFraming(crop: _template.framing.crop));
+  /// يملأ الفيديو الفراغ كله.
+  void coverGap() => _setFraming(VideoFraming(crop: _template.framing.crop));
+
+  /// يظهر الفيديو كاملاً داخل الفراغ.
+  void containInGap() {
+    final p = placement;
+    if (p == null) return;
+    final w = gap.width / p.crop.width, h = gap.height / p.crop.height;
+    _setFraming(
+      VideoFraming(crop: _template.framing.crop)
+          .copyWith(zoom: math.min(w, h) / math.max(w, h)),
+    );
+  }
+
+  void setZoom(double zoom) => transform(
+    placement?.dst.center ?? gap.center,
+    ui.Offset.zero,
+    zoom / _template.framing.zoom,
+  );
 
   /// إيماءة على المعاينة: [focal] و [delta] ببكسلات القالب، و [ratio] نسبة التكبير
   /// منذ آخر تحديث. يبقى ما تحت الإصبعين في مكانه.
@@ -149,32 +183,122 @@ class EditorController extends ChangeNotifier {
     );
     _dirty = true;
     await _loadBase();
+    final px = _base?.pixels;
+    if (px != null && !_disposed) {
+      final shape = await compute(refitShape, (px, _template.shape));
+      if (_disposed) return false;
+      setShape(shape);
+    }
     return (img.width / img.height / before - 1).abs() > 0.02;
   }
 
+  /// المشغّلان يعملان معاً، فلا يجوز أن يوقف أحدهما الآخر.
+  static VideoPlayerController _open(String path) => VideoPlayerController.file(
+    File(path),
+    videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+  );
+
   Future<void> setVideo(String path) async {
-    final next = VideoPlayerController.file(File(path));
+    final next = _open(path);
     try {
       await next.initialize();
       if (next.value.size.isEmpty) throw StateError('no video track');
-      await next.setLooping(true);
     } catch (_) {
       await next.dispose();
       rethrow;
     }
     if (_disposed) return next.dispose();
-    final old = video;
-    video = next;
+    final old = player;
+    _montage = _montage.forNewVideo();
+    final p = player = TimelinePlayer(next, _montage);
     videoPath = path;
+    _setThumbs(List.filled(thumbCount, null));
     _notify();
-    await old?.dispose();
-    await next.play();
+    old?.dispose();
+    final sound = _montage.sound;
+    if (sound != null) {
+      final s = _open(sound.path);
+      await s.initialize();
+      if (_disposed || player != p) return s.dispose();
+      await p.setSound(s);
+    }
+    unawaited(_loadThumbs(path, next.value.duration.inMilliseconds));
+    await p.play();
   }
 
-  Future<void> togglePlay() async {
-    final v = video;
-    if (v == null) return;
-    v.value.isPlaying ? await v.pause() : await v.play();
+  Future<void> _loadThumbs(String path, int durationMs) async {
+    for (var i = 0; i < thumbCount; i++) {
+      final at = (durationMs * (i + 0.5) / thumbCount).round();
+      final image = await mediaTools.thumbnail(path, at);
+      if (_disposed || videoPath != path) {
+        image?.dispose();
+        return;
+      }
+      if (image == null) continue;
+      thumbs = [...thumbs]..[i] = image;
+      _notify();
+    }
+  }
+
+  void _setThumbs(List<ui.Image?> v) {
+    for (final t in thumbs) {
+      t?.dispose();
+    }
+    thumbs = v;
+  }
+
+  void setMontage(Montage m) {
+    _montage = m;
+    _notify();
+    unawaited(player?.update(m));
+  }
+
+  /// يضيف صوتاً من ملف صوتي أو من فيديو آخر. أول إضافة تكتم الأصل وتجعل مدة
+  /// الناتج بطول الصوت، وكلاهما قابل للتغيير بعدها.
+  Future<void> setSound(String path, String name) async {
+    final ms = await mediaTools.soundDuration(path);
+    if (ms == null) throw NoSoundException();
+    final next = _open(path);
+    try {
+      await next.initialize();
+    } catch (_) {
+      await next.dispose();
+      rethrow;
+    }
+    final p = player;
+    if (_disposed || p == null) return next.dispose();
+    final first = _montage.sound == null;
+    _montage = _montage.copyWith(
+      sound: () => SoundTrack(path: path, name: name, durationMs: ms),
+      muted: first ? true : null,
+      length: first ? LengthMode.sound : null,
+    );
+    waveform?.dispose();
+    waveform = null;
+    _notify();
+    await p.update(_montage);
+    await p.setSound(next);
+    unawaited(_loadWave(path));
+  }
+
+  Future<void> _loadWave(String path) async {
+    final image = await mediaTools.waveform(path);
+    if (_disposed || _montage.sound?.path != path) return image?.dispose();
+    waveform = image;
+    _notify();
+  }
+
+  Future<void> removeSound() async {
+    _montage = _montage.copyWith(
+      sound: () => null,
+      muted: false,
+      length: _montage.length == LengthMode.sound ? LengthMode.clip : null,
+    );
+    waveform?.dispose();
+    waveform = null;
+    _notify();
+    await player?.setSound(null);
+    await player?.update(_montage);
   }
 
   void markSaved(LessonTemplate saved) {
@@ -208,6 +332,9 @@ class EditorController extends ChangeNotifier {
             polygon: _template.shape.toPolygon(
               ui.Size(px.width.toDouble(), px.height.toDouble()),
             ),
+            chroma: _template.shape.kind == ShapeKind.chroma
+                ? ChromaKey.of(_template.shape)
+                : null,
             effects: _template.effects,
             premultiply: true,
           ),
@@ -231,7 +358,9 @@ class EditorController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    video?.dispose();
+    player?.dispose();
+    _setThumbs(const []);
+    waveform?.dispose();
     _base?.image.dispose();
     topLayer?.dispose();
     super.dispose();

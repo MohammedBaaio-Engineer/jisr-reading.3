@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import '../models/effects.dart';
+import 'chroma.dart';
 import 'distance_field.dart';
 import 'magic_select.dart';
 import 'polygon_raster.dart';
@@ -12,6 +13,7 @@ class TopLayerRequest {
     required this.image,
     required this.polygon,
     required this.effects,
+    this.chroma,
     this.videoRect,
     this.premultiply = false,
   });
@@ -21,6 +23,9 @@ class TopLayerRequest {
   /// رؤوس الفراغ بإحداثيات [image].
   final List<Offset> polygon;
   final Effects effects;
+
+  /// إن وُجد فالفراغ هو ما يطابق اللون داخل [polygon]، لا المضلّع نفسه.
+  final ChromaKey? chroma;
 
   /// مستطيل الفيديو بإحداثيات [image] إن كان لا يغطي الفراغ والتعبئة المموّهة معطّلة؛
   /// خارج هذا المستطيل تظهر صورة القالب نفسها.
@@ -37,16 +42,27 @@ class TopLayerRequest {
 Uint8List buildTopLayer(TopLayerRequest r) {
   final w = r.image.width, h = r.image.height, src = r.image.rgba;
   final fx = r.effects;
-  final out = Uint8List(w * h * 4);
+  final chroma = r.chroma;
+  final matte = chroma == null
+      ? null
+      : chromaMatte(
+          r.image,
+          chroma,
+          fillInside:
+              fx.feather > 0 ||
+              fx.fadeSide != FadeSide.none ||
+              r.videoRect != null,
+        );
+  final out = matte?.rgb ?? Uint8List(w * h * 4);
   // الأجزاء الشفافة خارج الفراغ تصير بيضاء لأن MP4 لا يدعم الشفافية.
-  for (var o = 0; o < out.length; o += 4) {
+  for (var o = 0; matte == null && o < out.length; o += 4) {
     final a = src[o + 3];
     out[o] = _onWhite(src[o], a);
     out[o + 1] = _onWhite(src[o + 1], a);
     out[o + 2] = _onWhite(src[o + 2], a);
     out[o + 3] = 255;
   }
-  if (r.polygon.length < 3) return out;
+  if (r.polygon.length < 3 || (chroma != null && matte == null)) return out;
 
   var minX = double.infinity, minY = double.infinity;
   var maxX = double.negativeInfinity, maxY = double.negativeInfinity;
@@ -66,6 +82,16 @@ Uint8List buildTopLayer(TopLayerRequest r) {
   if (rw <= 0 || rh <= 0) return out;
 
   final cover = rasterizePolygon(xy, left: x0, top: y0, width: rw, height: rh);
+  if (matte != null) {
+    // المضلّع هنا هو حدود المنطقة فقط، والشكل الحقيقي من القناع.
+    for (var y = 0; y < rh; y++) {
+      for (var x = 0; x < rw; x++) {
+        cover[y * rw + x] = cover[y * rw + x] < 0.01
+            ? 0
+            : matte.cover[(y0 + y) * w + x0 + x];
+      }
+    }
+  }
   final minSide = math.min(maxX - minX, maxY - minY);
   final featherPx = fx.feather * 0.3 * minSide;
   final shadowPx = fx.innerShadow <= 0
@@ -75,7 +101,7 @@ Uint8List buildTopLayer(TopLayerRequest r) {
       ? distanceInside(cover, rw, rh)
       : null;
 
-  final base = fx.keepOrnaments
+  final base = fx.keepOrnaments && matte == null
       ? _dominantColor(out, w, cover, x0, y0, rw, rh)
       : null;
   // حساسية أعلى = فرق لوني أصغر يكفي لاعتبار البكسل زخرفة.

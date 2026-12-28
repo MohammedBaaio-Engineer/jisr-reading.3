@@ -2,22 +2,18 @@ import 'package:material_ui/material_ui.dart';
 
 import 'screens/home_screen.dart';
 import 'services/export_service.dart';
+import 'services/media_tools.dart';
 import 'services/template_store.dart';
+import 'theme.dart';
 
 final templateStore = TemplateStore();
 final exportService = ExportService();
+MediaTools mediaTools = const MediaTools();
 
 class LessonsApp extends StatelessWidget {
   const LessonsApp({super.key, this.home = const HomeScreen()});
 
   final Widget home;
-
-  static ThemeData _theme(Brightness b) => ThemeData(
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: const Color(0xFF0B6B57),
-      brightness: b,
-    ),
-  );
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -27,8 +23,7 @@ class LessonsApp extends StatelessWidget {
     locale: const Locale('ar'),
     supportedLocales: const [Locale('ar')],
     localizationsDelegates: GlobalMaterialLocalizations.delegates,
-    theme: _theme(Brightness.light),
-    darkTheme: _theme(Brightness.dark),
+    theme: appTheme(),
     home: home,
   );
 }

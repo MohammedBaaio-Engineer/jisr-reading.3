@@ -1,13 +1,14 @@
 name: qawalib_aldurus
 description: "تركيب فيديو الدروس داخل قوالب مصوّرة وتصديره MP4"
 publish_to: 'none'
-version: 1.0.0+1
+version: 1.1.0+2
 
 environment:
   sdk: ^3.14.4
 
 dependencies:
   ffmpeg_kit_flutter_new: ^6.0.2
+  file_picker: ^13.6.3
   flutter:
     sdk: flutter
   flutter_foreground_task: ^11.0.3

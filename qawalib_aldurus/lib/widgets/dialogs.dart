@@ -109,3 +109,90 @@ Future<T> withProgress<T>(
     if (nav.mounted) nav.pop();
   }
 }
+
+/// يسأل عن مدة بالساعات والدقائق والثواني. يرجعها بالمللي ثانية.
+Future<int?> askDuration(BuildContext context, int initialMs) =>
+    showDialog<int>(
+      context: context,
+      builder: (_) => _DurationDialog(initialMs: initialMs),
+    );
+
+class _DurationDialog extends StatefulWidget {
+  const _DurationDialog({required this.initialMs});
+  final int initialMs;
+
+  @override
+  State<_DurationDialog> createState() => _DurationDialogState();
+}
+
+class _DurationDialogState extends State<_DurationDialog> {
+  late final _fields = [
+    for (final v in [
+      widget.initialMs ~/ 3600000,
+      widget.initialMs ~/ 60000 % 60,
+      widget.initialMs ~/ 1000 % 60,
+    ])
+      TextEditingController(text: '$v'),
+  ];
+
+  @override
+  void dispose() {
+    for (final f in _fields) {
+      f.dispose();
+    }
+    super.dispose();
+  }
+
+  int get _ms {
+    // لوحة المفاتيح العربية قد تكتب الأرقام ٠-٩.
+    int read(int i) =>
+        int.tryParse(
+          String.fromCharCodes(
+            _fields[i].text.trim().runes.map(
+              (r) => r >= 0x660 && r <= 0x669 ? r - 0x660 + 0x30 : r,
+            ),
+          ),
+        ) ??
+        0;
+    return (read(0) * 3600 + read(1) * 60 + read(2)) * 1000;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ok = _ms >= 1000 && _ms <= 5 * 3600000;
+    return AlertDialog(
+      title: const Text('مدة الفيديو الناتج'),
+      content: Row(
+        spacing: 10,
+        children: [
+          for (final (i, label) in const ['ساعة', 'دقيقة', 'ثانية'].indexed)
+            Expanded(
+              child: TextField(
+                controller: _fields[i],
+                autofocus: i == 1,
+                keyboardType: TextInputType.number,
+                textAlign: TextAlign.center,
+                maxLength: 4,
+                decoration: InputDecoration(labelText: label, counterText: ''),
+                onTap: () => _fields[i].selection = TextSelection(
+                  baseOffset: 0,
+                  extentOffset: _fields[i].text.length,
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+            ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: ok ? () => Navigator.pop(context, _ms) : null,
+          child: const Text('تم'),
+        ),
+      ],
+    );
+  }
+}

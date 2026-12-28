@@ -8,6 +8,7 @@ import '../core/ffmpeg_command.dart' show blurSigma, maxSharpen;
 import '../core/placement.dart';
 import '../models/shape_spec.dart';
 import '../services/editor_controller.dart';
+import '../theme.dart';
 
 /// المعاينة الحية، من الأسفل للأعلى: القالب، ثم الفيديو مقصوصاً بشكل الفراغ
 /// (ClipPath)، ثم الطبقة العليا بما فيها من نعومة وظل وزخارف (CustomPainter).
@@ -25,6 +26,7 @@ class CompositePreview extends StatefulWidget {
 
 class _CompositePreviewState extends State<CompositePreview> {
   double _lastScale = 1;
+  bool _moving = false;
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +47,11 @@ class _CompositePreviewState extends State<CompositePreview> {
             final k = box.maxWidth / c.template.width;
             final placement = c.placement;
             return GestureDetector(
-              onScaleStart: (_) => _lastScale = 1,
+              onScaleStart: (_) {
+                _lastScale = 1;
+                setState(() => _moving = true);
+              },
+              onScaleEnd: (_) => setState(() => _moving = false),
               onScaleUpdate: (d) {
                 c.transform(
                   d.localFocalPoint / k,
@@ -74,6 +80,29 @@ class _CompositePreviewState extends State<CompositePreview> {
                     CustomPaint(painter: ImagePainter(c.topLayer!))
                   else
                     CustomPaint(painter: _GapHintPainter(c.template.shape)),
+                  // أثناء التحريك نُظهر ما تخفيه الصورة من الفيديو.
+                  if (_moving && placement != null)
+                    Positioned.fromRect(
+                      rect: Rect.fromLTRB(
+                        placement.dst.left * k,
+                        placement.dst.top * k,
+                        placement.dst.right * k,
+                        placement.dst.bottom * k,
+                      ),
+                      child: DecoratedBox(
+                        position: DecorationPosition.foreground,
+                        decoration: BoxDecoration(
+                          border: Border.all(color: AppColors.accent),
+                        ),
+                        child: Opacity(
+                          opacity: 0.3,
+                          child: CroppedVideo(
+                            video: c.video!,
+                            crop: placement.crop,
+                          ),
+                        ),
+                      ),
+                    ),
                 ],
               ),
             );
@@ -231,13 +260,13 @@ class _GapHintPainter extends CustomPainter {
     if (!shape.isValid) return;
     final path = shape.toPath(size);
     canvas
-      ..drawPath(path, Paint()..color = const Color(0x5500A878))
+      ..drawPath(path, Paint()..color = const Color(0x40FFC22E))
       ..drawPath(
         path,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
-          ..color = const Color(0xFF00C389),
+          ..color = AppColors.accent,
       );
   }
 

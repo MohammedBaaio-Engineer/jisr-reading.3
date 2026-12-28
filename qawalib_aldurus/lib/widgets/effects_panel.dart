@@ -111,7 +111,7 @@ class ColorEffects extends StatelessWidget {
   );
 }
 
-/// شريط تحكم. الضغط على القيمة يعيده إلى الصفر.
+/// شريط تحكم. الضغط على القيمة يعيده إلى أصله.
 class EffectSlider extends StatelessWidget {
   const EffectSlider({
     super.key,
@@ -119,8 +119,11 @@ class EffectSlider extends StatelessWidget {
     required this.value,
     required this.onChanged,
     this.bipolar = false,
+    this.resetTo = 0,
   });
 
+  /// القيمة التي يعود إليها الشريط عند الضغط على الرقم.
+  final double resetTo;
   final String label;
   final double value;
   final bool bipolar;
@@ -140,7 +143,7 @@ class EffectSlider extends StatelessWidget {
         ),
       ),
       InkWell(
-        onTap: value == 0 ? null : () => onChanged(0),
+        onTap: value == resetTo ? null : () => onChanged(resetTo),
         child: SizedBox(
           width: 44,
           height: 36,

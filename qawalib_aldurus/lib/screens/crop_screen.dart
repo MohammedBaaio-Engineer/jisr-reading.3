@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
+import '../theme.dart';
 import '../widgets/play_bar.dart';
 import '../widgets/rect_drag.dart';
 
@@ -126,7 +127,7 @@ class _CropPainter extends CustomPainter {
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2
-          ..color = const Color(0xFF00E5A0),
+          ..color = AppColors.accent,
       );
     for (final h in RectHandle.all) {
       canvas
