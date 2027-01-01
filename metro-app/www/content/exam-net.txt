@@ -1,0 +1,402 @@
+Q1 Which OSI layer is responsible for logical addressing and path selection? ~ أي طبقة في OSI مسؤولة عن العناوين المنطقية واختيار الطريق؟
++ Network ~ الشبكة
+- Data Link ~ ربط البيانات
+- Transport ~ النقل
+- Session ~ الجلسة
+= الطبقة 3 تعمل بعناوين IP، وفيها تعمل الراوترات.
+Q1 A technician needs to connect two buildings that are 2 km apart. Which medium is the BEST choice? ~ فني يريد ربط مبنيين بينهما 2 كم. ما أفضل وسيط؟
++ Single-mode fiber ~ ألياف أحادية النمط
+- Cat 6a ~ كابل Cat 6a
+- Multimode fiber ~ ألياف متعددة الأنماط
+- Coaxial cable ~ كابل محوري
+= النحاس حده 100 متر، وMultimode مئات الأمتار.
+Q1 How many usable host addresses are available in a /28 network? ~ كم عنوان جهاز صالحًا في شبكة /28؟
++ 14 ~ 14
+- 16 ~ 16
+- 30 ~ 30
+- 12 ~ 12
+= 2^4 = 16، ناقص عنوان الشبكة والبث = 14.
+Q1 Which port does LDAPS use by default? ~ أي منفذ يستخدمه LDAPS افتراضيًا؟
++ 636 ~ 636
+- 389 ~ 389
+- 443 ~ 443
+- 3389 ~ 3389
+= 389 هو LDAP دون تشفير، و636 هو النسخة المشفرة.
+Q1 Traffic between two virtual servers in the same data center is called: ~ الحركة بين خادمين افتراضيين في مركز البيانات نفسه تسمى:
++ East-West ~ شرق-غرب
+- North-South ~ شمال-جنوب
+- Anycast ~ إلى الأقرب
+- Out-of-band ~ خارج النطاق
+= شمال-جنوب تخص ما يدخل المركز ويخرج منه.
+Q1 Which technology extends Layer 2 networks over a Layer 3 infrastructure? ~ أي تقنية تمد شبكات الطبقة 2 فوق بنية الطبقة 3؟
++ VXLAN ~ شبكة افتراضية ممتدة
+- STP ~ منع الحلقات
+- PoE ~ كهرباء عبر الكابل
+- NAT64 ~ ترجمة العناوين
+= VXLAN تغلّف إطارات الطبقة 2 داخل UDP.
+Q1 Which protocol provides encryption in an IPsec VPN? ~ أي بروتوكول يوفر التشفير في IPsec VPN؟
++ ESP ~ التغليف الأمني
+- AH ~ رأس المصادقة
+- GRE ~ نفق عام
+- ICMP ~ رسائل التحكم
+= AH للتحقق من السلامة فقط، وESP يشفر.
+Q1 Which address is an IPv6 link-local address? ~ أي عنوان هو Link-local في IPv6؟
++ fe80::1a2b ~ fe80::1a2b
+- 2001:db8::1 ~ 2001:db8::1
+- ff02::1 ~ ff02::1
+- ::1 ~ ::1
+= Link-local يبدأ بـ fe80.
+Q1 A company wants private, consistent-speed connectivity to its cloud provider. What should it use? ~ شركة تريد اتصالًا خاصًا ثابت السرعة بمزود السحابة. ماذا تستخدم؟
++ Direct Connect ~ اتصال مباشر خاص
+- Client-to-site VPN ~ شبكة خاصة للمستخدم
+- Internet gateway ~ بوابة الإنترنت
+- CDN ~ شبكة توصيل المحتوى
+= الخط الخاص لا يمر عبر الإنترنت العام.
+Q2 A router has routes to 10.1.0.0/16 and 10.1.5.0/24. Which route is used for 10.1.5.9? ~ راوتر لديه الطريقان 10.1.0.0/16 و10.1.5.0/24. أيهما يُستخدم للوجهة 10.1.5.9؟
++ 10.1.5.0/24 because it is the longest match ~ 10.1.5.0/24 لأنها أطول تطابق
+- 10.1.0.0/16 because it is larger ~ 10.1.0.0/16 لأنها أكبر
+- Both, using load balancing ~ كلاهما بتوزيع الحمل
+- The default route ~ الطريق الافتراضي
+= أطول بادئة مطابقة تفوز أولًا.
+Q2 Which non-overlapping channels should be used in the 2.4 GHz band? ~ أي قنوات لا تتداخل في نطاق 2.4 GHz؟
++ 1, 6, 11 ~ 1 و6 و11
+- 1, 5, 9 ~ 1 و5 و9
+- 2, 7, 12 ~ 2 و7 و12
+- 3, 6, 9 ~ 3 و6 و9
+= كل قناة تحتاج مسافة خمس قنوات عن جارتها.
+Q2 Many internal hosts share one public IP address using different port numbers. What is this called? ~ أجهزة داخلية كثيرة تتشارك عنوانًا عامًا واحدًا بمنافذ مختلفة. ما اسم ذلك؟
++ PAT ~ ترجمة بالمنافذ
+- Static NAT ~ ترجمة ثابتة
+- VRRP ~ تكرار الراوتر
+- QoS ~ جودة الخدمة
+= ويسمى أيضًا NAT Overload.
+Q2 Which port type carries traffic for multiple VLANs between switches? ~ أي نوع منافذ يحمل عدة VLAN بين السويتشات؟
++ Trunk ~ منفذ ناقل
+- Access ~ منفذ وصول
+- Console ~ منفذ إدارة
+- Loopback ~ عنوان ذاتي
+= يضع 802.1Q على كل إطار رقم شبكته.
+Q2 Which feature gives users a redundant default gateway? ~ أي ميزة تعطي المستخدمين بوابة افتراضية احتياطية؟
++ FHRP ~ بروتوكول القفزة الأولى
+- LACP ~ دمج الروابط
+- STP ~ منع الحلقات
+- DHCP relay ~ ناقل DHCP
+= مثل VRRP وHSRP، بعنوان افتراضي مشترك.
+Q2 Which protocol prevents Layer 2 loops? ~ أي بروتوكول يمنع حلقات الطبقة 2؟
++ STP ~ الشجرة الممتدة
+- OSPF ~ توجيه
+- BGP ~ توجيه الإنترنت
+- NTP ~ الوقت
+= يحجب الطرق الزائدة ويفتحها عند العطل.
+Q2 A camera must be installed where there is no power outlet. Which technology helps? ~ يجب تركيب كاميرا في مكان دون مقبس كهرباء. أي تقنية تساعد؟
++ PoE ~ كهرباء عبر الشبكة
+- UPS ~ بطارية احتياطية
+- SFP ~ وحدة ألياف
+- MDF ~ غرفة التوزيع
+= الكابل نفسه ينقل البيانات والطاقة.
+Q2 Which routing protocol is used between autonomous systems on the internet? ~ أي بروتوكول توجيه يُستخدم بين الأنظمة المستقلة على الإنترنت؟
++ BGP ~ توجيه الحدود
+- OSPF ~ أقصر طريق
+- EIGRP ~ توجيه Cisco
+- RIP ~ توجيه قديم
+= أما OSPF وEIGRP وRIP فداخل المؤسسة.
+Q3 DHCP clients on a new VLAN do not receive addresses because the server is on another subnet. What is the fix? ~ أجهزة في VLAN جديدة لا تأخذ عناوين لأن الخادم في شبكة أخرى. ما الحل؟
++ Configure an IP helper (DHCP relay) ~ إعداد IP Helper
+- Shorten the lease time ~ تقصير مدة الإيجار
+- Enable PortFast ~ تفعيل PortFast
+- Use a static NAT ~ استخدام NAT ثابت
+= رسالة Discover هي Broadcast ولا تعبر الراوتر وحدها.
+Q3 Which DNS record maps a hostname to an IPv6 address? ~ أي سجل DNS يربط الاسم بعنوان IPv6؟
++ AAAA ~ سجل IPv6
+- A ~ سجل IPv4
+- CNAME ~ اسم بديل
+- PTR ~ سجل عكسي
+= أربع مرات A لأن العنوان أطول أربع مرات.
+Q3 Which version of SNMP provides encryption and authentication? ~ أي إصدار من SNMP يوفر التشفير والمصادقة؟
++ SNMPv3 ~ الإصدار 3
+- SNMPv1 ~ الإصدار 1
+- SNMPv2c ~ الإصدار 2c
+- All versions ~ كل الإصدارات
+= الإصدارات الأقدم ترسل كلمة السر مكشوفة.
+Q3 Management accepts losing at most four hours of data. Which metric does this describe? ~ تقبل الإدارة خسارة أربع ساعات من البيانات كحد أقصى. أي مقياس هذا؟
++ RPO ~ نقطة الاسترجاع
+- RTO ~ زمن الاسترجاع
+- MTBF ~ الزمن بين الأعطال
+- MTTR ~ زمن الإصلاح
+= RPO عن البيانات، وRTO عن مدة التوقف.
+Q3 An administrator loses network access to a remote router after a bad change. What allows recovery without travel? ~ فقد المدير الوصول إلى راوتر بعيد بعد تغيير خاطئ. ما الذي يسمح بالإصلاح دون سفر؟
++ Out-of-band management ~ إدارة خارج النطاق
+- In-band SSH ~ SSH عبر الشبكة نفسها
+- Split tunneling ~ نفق جزئي
+- SNMP trap ~ تنبيه SNMP
+= طريق مستقل لا يعتمد على الشبكة المعطلة.
+Q3 Which tool collects traffic summaries such as source, destination, and volume without payloads? ~ أي أداة تجمع ملخص الحركة (المصدر والوجهة والحجم) دون المحتوى؟
++ NetFlow ~ بيانات التدفق
+- Packet capture ~ التقاط الحزم
+- Syslog ~ السجلات
+- Port scanner ~ فاحص منافذ
+= أخف كثيرًا من حفظ الحزم كاملة.
+Q3 Which document shows VLANs, IP subnets, and routing relationships? ~ أي وثيقة تعرض شبكات VLAN والعناوين وعلاقات التوجيه؟
++ Logical network diagram ~ مخطط منطقي
+- Rack diagram ~ مخطط الخزانة
+- Physical diagram ~ مخطط فيزيائي
+- Heat map ~ خريطة حرارية
+= المخطط الفيزيائي يعرض الأماكن والكابلات.
+Q3 Which syslog severity level is the most critical? ~ أي مستوى خطورة في Syslog هو الأشد؟
++ 0 ~ 0
+- 7 ~ 7
+- 1 ~ 1
+- 5 ~ 5
+= المستوى 0 هو Emergency.
+Q4 An attacker sets up an access point with the same SSID as the company. What is this attack? ~ مهاجم أنشأ نقطة وصول بالاسم نفسه لشبكة الشركة. ما الهجوم؟
++ Evil twin ~ التوأم الشرير
+- VLAN hopping ~ القفز بين الشبكات
+- MAC flooding ~ إغراق MAC
+- Tailgating ~ الدخول خلف موظف
+= Rogue AP غير مصرح بها عمومًا، أما Evil Twin فتقلد الاسم.
+Q4 Which control requires a user to authenticate before a switch port passes traffic? ~ أي ضابط يطلب من المستخدم إثبات هويته قبل أن يعمل منفذ السويتش؟
++ 802.1X ~ تحقق المنفذ
+- 802.1Q ~ ملصق VLAN
+- 802.3at ~ معيار PoE
+- 802.11ax ~ معيار Wi-Fi 6
+= يعمل مع خادم RADIUS.
+Q4 Where should a public web server be placed? ~ أين يوضع خادم ويب عام؟
++ Screened subnet ~ المنطقة الوسطى
+- Internal LAN ~ الشبكة الداخلية
+- Management VLAN ~ شبكة الإدارة
+- Guest Wi-Fi ~ شبكة الضيوف
+= تعزله عن الشبكة الداخلية إن اختُرق.
+Q4 Which feature blocks DHCP offers from unauthorized servers? ~ أي ميزة تمنع عروض DHCP من خوادم غير مصرح بها؟
++ DHCP snooping ~ مراقبة DHCP
+- PortFast ~ منفذ سريع
+- Dynamic NAT ~ ترجمة ديناميكية
+- URL filtering ~ تصفية الروابط
+= المنافذ الموثوقة فقط يُقبل منها Offer.
+Q4 Which protocol encrypts the entire payload and is commonly used for device administration? ~ أي بروتوكول يشفر الرسالة كاملة ويُستخدم عادة لإدارة الأجهزة؟
++ TACACS+ ~ تحقق إدارة الأجهزة
+- RADIUS ~ تحقق الشبكات
+- LDAP ~ الدليل
+- SNMPv2c ~ المراقبة
+= RADIUS يشفر كلمة المرور فقط.
+Q4 An attacker sends forged replies so a victim maps the gateway IP to the attacker's MAC. What is this? ~ مهاجم يرسل ردودًا مزورة ليربط الضحية عنوان البوابة بعنوان MAC المهاجم. ما هذا؟
++ ARP poisoning ~ تسميم ARP
+- DNS poisoning ~ تسميم DNS
+- SYN flood ~ إغراق SYN
+- Evil twin ~ التوأم الشرير
+= يدافع عنه Dynamic ARP Inspection.
+Q5 What is the FIRST step in the CompTIA troubleshooting methodology? ~ ما أول خطوة في منهجية CompTIA لحل الأعطال؟
++ Identify the problem ~ تحديد المشكلة
+- Establish a theory ~ وضع نظرية
+- Document findings ~ التوثيق
+- Implement the solution ~ تنفيذ الحل
+= اجمع المعلومات واسأل عما تغيّر.
+Q5 A host has the address 169.254.20.7. What is the MOST likely cause? ~ جهاز عنوانه 169.254.20.7. ما السبب الأرجح؟
++ The DHCP server is unreachable ~ خادم DHCP لا يمكن الوصول إليه
+- The DNS server is down ~ خادم DNS متوقف
+- The gateway is overloaded ~ البوابة مزدحمة
+- The cable is Cat 5e ~ الكابل Cat 5e
+= هذا مدى APIPA.
+Q5 Users can ping 8.8.8.8 but cannot open websites by name. What should be checked first? ~ المستخدمون ينجحون في ping 8.8.8.8 لكن المواقع لا تفتح بالاسم. ماذا تفحص أولًا؟
++ DNS settings ~ إعدادات DNS
+- Default gateway ~ البوابة
+- Cabling ~ الكابلات
+- Switch power ~ كهرباء السويتش
+= الاتصال سليم، والمشكلة في تحويل الأسماء.
+Q5 Which command shows the path packets take to a destination? ~ أي أمر يعرض الطريق الذي تسلكه الحزم؟
++ traceroute ~ تتبع المسار
+- arp ~ جدول ARP
+- netstat ~ الاتصالات
+- hostname ~ اسم الجهاز
+= في ويندوز اسمه tracert.
+Q5 An interface shows many CRC errors. What is the MOST likely cause? ~ واجهة تعرض أخطاء CRC كثيرة. ما السبب الأرجح؟
++ A damaged cable ~ كابل تالف
+- A wrong DNS server ~ خادم DNS خاطئ
+- An expired certificate ~ شهادة منتهية
+- A full DHCP scope ~ نفاد عناوين DHCP
+= CRC يكشف إطارات تلفت في الطريق.
+Q5 Voice calls break up when large backups run. What is the BEST solution? ~ المكالمات تتقطع أثناء النسخ الاحتياطي الكبير. ما أفضل حل؟
++ Configure QoS ~ إعداد جودة الخدمة
+- Replace the DNS server ~ استبدال خادم DNS
+- Use WEP ~ استخدام WEP
+- Disable STP ~ تعطيل STP
+= أعطِ حركة الصوت أولوية.
+Q5 Which tool identifies one cable among many unlabeled cables? ~ أي أداة تحدد كابلًا بين كابلات كثيرة دون ملصقات؟
++ Toner probe ~ مجس النغمة
+- Wi-Fi analyzer ~ محلل Wi-Fi
+- Protocol analyzer ~ محلل بروتوكولات
+- OTDR only ~ جهاز ألياف فقط
+= ترسل نغمة في طرف وتلتقطها في الآخر.
+Q5 After moving desks, a user sees another department's printers and not their own files. What is the MOST likely cause? ~ بعد نقل مكتبه يرى مستخدم طابعات قسم آخر ولا يرى ملفاته. ما السبب الأرجح؟
++ Incorrect VLAN assignment ~ VLAN خاطئة
+- Duplicate MAC address ~ عنوان MAC مكرر
+- Wrong syslog level ~ مستوى سجل خاطئ
+- Low UPS battery ~ بطارية ضعيفة
+= المنفذ الجديد يتبع شبكة القسم الآخر.
+Q5 A switch port went into an error-disabled state after a user connected a personal switch. Why? ~ منفذ أصبح Error-disabled بعد أن وصل مستخدم سويتشًا خاصًا. لماذا؟
++ A security feature shut it down ~ ميزة أمنية أغلقته
+- The cable is too long ~ الكابل طويل
+- The VLAN was deleted ~ حُذفت VLAN
+- DNS failed ~ فشل DNS
+= مثل BPDU Guard أو Port Security.
+Q1 Which transceiver supports 10 Gbps? ~ أي وحدة Transceiver تدعم 10 Gbps؟
++ SFP+ ~ SFP+
+- SFP ~ SFP
+- QSFP+ ~ QSFP+
+- RJ11 ~ RJ11
+= SFP بسرعة 1 Gbps، وQSFP+ بسرعة 40.
+Q1 Which IPv4 address is private according to RFC 1918? ~ أي عنوان IPv4 خاص حسب RFC 1918؟
++ 172.20.14.6 ~ 172.20.14.6
+- 172.40.14.6 ~ 172.40.14.6
+- 192.169.14.6 ~ 192.169.14.6
+- 9.10.14.6 ~ 9.10.14.6
+= المدى من 172.16 إلى 172.31.
+Q1 What is the broadcast address of 192.168.10.64/27? ~ ما عنوان البث للشبكة 192.168.10.64/27؟
++ 192.168.10.95 ~ 192.168.10.95
+- 192.168.10.127 ~ 192.168.10.127
+- 192.168.10.96 ~ 192.168.10.96
+- 192.168.10.79 ~ 192.168.10.79
+= القفزة 32، والشبكة التالية 96، فالبث 95.
+Q2 Which cable run requires a plenum-rated jacket? ~ أي تمديد يحتاج كابلًا بغلاف Plenum؟
++ A run through an air-handling space ~ تمديد في فراغ تهوية
+- A patch cable at a desk ~ كابل قصير على مكتب
+- A run inside a rack ~ تمديد داخل الخزانة
+- An outdoor wireless link ~ رابط لاسلكي خارجي
+= الغلاف لا ينشر دخانًا سامًا عند الحريق.
+Q2 Which wireless security option gives each employee unique credentials? ~ أي خيار أمان لاسلكي يعطي كل موظف بيانات دخول خاصة؟
++ WPA3-Enterprise ~ WPA3 للمؤسسات
+- WPA3-Personal ~ WPA3 الشخصي
+- WEP ~ WEP
+- Open with hidden SSID ~ مفتوح باسم مخفي
+= عبر 802.1X وخادم RADIUS.
+Q2 A switch must combine four links into one logical connection. Which protocol is used? ~ سويتش يجب أن يجمع أربعة روابط كرابط منطقي واحد. أي بروتوكول؟
++ LACP ~ دمج الروابط
+- RSTP ~ منع الحلقات
+- VRRP ~ تكرار البوابة
+- CDP ~ اكتشاف الجيران
+= Link Aggregation يزيد السعة ويتحمل الانقطاع.
+Q2 Which administrative distance is preferred? ~ أي قيمة Administrative Distance مفضلة؟
++ 90 ~ 90
+- 110 ~ 110
+- 120 ~ 120
+- 200 ~ 200
+= الأقل أكثر ثقة.
+Q2 Which device keeps servers running during the seconds before a generator starts? ~ أي جهاز يبقي الخوادم تعمل في الثواني التي تسبق تشغيل المولد؟
++ UPS ~ بطارية احتياطية
+- PDU ~ موزع كهرباء
+- Patch panel ~ لوحة توصيل
+- Media converter ~ محول وسائط
+= طاقة فورية من بطارية.
+Q3 A device has reached end of support. What is the MAIN risk? ~ جهاز وصل إلى End of Support. ما الخطر الرئيسي؟
++ No more security patches ~ لا تحديثات أمنية بعد الآن
+- It stops working immediately ~ يتوقف فورًا
+- It loses its IP address ~ يفقد عنوانه
+- It uses more bandwidth ~ يستهلك سعة أكبر
+= أي ثغرة جديدة تبقى مفتوحة.
+Q3 Which protocol gives microsecond-level time accuracy? ~ أي بروتوكول يعطي دقة وقت بالميكروثانية؟
++ PTP ~ وقت دقيق
+- NTP ~ وقت الشبكة
+- SNMP ~ المراقبة
+- DHCP ~ العناوين
+= يُستخدم في المصانع والأسواق المالية.
+Q3 What does a switch SPAN port do? ~ ماذا يفعل منفذ SPAN في السويتش؟
++ Copies traffic to a monitoring device ~ ينسخ الحركة إلى جهاز مراقبة
+- Blocks loops ~ يمنع الحلقات
+- Supplies power ~ يوفر الطاقة
+- Assigns VLANs ~ يوزع شبكات VLAN
+= يسمى أيضًا Port Mirroring.
+Q3 Two firewalls process traffic at the same time and share the load. Which design is this? ~ جدارا حماية يعالجان الحركة معًا ويتقاسمان الحمل. أي تصميم؟
++ Active-active ~ نشط-نشط
+- Active-passive ~ نشط-خامل
+- Cold site ~ موقع بارد
+- Single homed ~ اتصال واحد
+= في Active-Passive ينتظر الثاني.
+Q3 In which order does DHCP assign an address? ~ بأي ترتيب يعطي DHCP العنوان؟
++ Discover, Offer, Request, Acknowledge ~ اكتشاف، عرض، طلب، تأكيد
+- Request, Offer, Acknowledge, Discover ~ طلب، عرض، تأكيد، اكتشاف
+- Offer, Discover, Request, Acknowledge ~ عرض، اكتشاف، طلب، تأكيد
+- Discover, Request, Offer, Acknowledge ~ اكتشاف، طلب، عرض، تأكيد
+= تذكّر DORA.
+Q4 Which attack overflows a switch's address table so it behaves like a hub? ~ أي هجوم يملأ جدول السويتش ليتصرف كـ Hub؟
++ MAC flooding ~ إغراق MAC
+- DNS spoofing ~ تزوير DNS
+- Deauthentication ~ قطع الاتصال
+- Phishing ~ تصيد
+= الدفاع Port Security.
+Q4 Which solution looks like a real target but exists to study attackers? ~ أي حل يبدو هدفًا حقيقيًا لكنه وُضع لدراسة المهاجمين؟
++ Honeypot ~ فخ
+- Proxy ~ وسيط
+- Load balancer ~ موزع حمل
+- IPAM ~ إدارة العناوين
+= أي اتصال به مريب بطبيعته.
+Q4 An ACL has no rule that matches a packet. What happens? ~ قائمة ACL لا توجد فيها قاعدة تطابق الحزمة. ماذا يحدث؟
++ It is dropped by the implicit deny ~ تُحذف بالمنع الضمني
+- It is allowed ~ يُسمح بها
+- It is sent to DNS ~ تُرسل إلى DNS
+- It is encrypted ~ تُشفّر
+= كل ما لم يُسمح به ممنوع.
+Q4 Unpatchable smart TVs must be connected at the office. What is the BEST action? ~ شاشات ذكية لا يمكن تحديثها يجب ربطها في المكتب. ما أفضل إجراء؟
++ Place them in an isolated IoT segment ~ وضعها في شبكة IoT معزولة
+- Put them on the server VLAN ~ وضعها مع الخوادم
+- Give them public IPs ~ إعطاؤها عناوين عامة
+- Disable the firewall ~ تعطيل الجدار
+= التقسيم يحصر الضرر.
+Q5 The cause has been confirmed. What should the technician do NEXT? ~ تأكد الفني من السبب. ما الخطوة التالية؟
++ Establish a plan of action ~ وضع خطة عمل
+- Document findings ~ التوثيق
+- Identify the problem ~ تحديد المشكلة
+- Verify functionality ~ التحقق من العمل
+= خطط وفكّر في الآثار قبل التنفيذ.
+Q5 A user can reach local printers but not other networks. Which setting is MOST likely wrong? ~ مستخدم يصل للطابعات المحلية ولا يصل لشبكات أخرى. أي إعداد خاطئ غالبًا؟
++ Default gateway ~ البوابة الافتراضية
+- MAC address ~ عنوان MAC
+- Display driver ~ تعريف الشاشة
+- SSID ~ اسم الشبكة
+= الخروج من الشبكة يمر بالبوابة.
+Q5 Which signal level is the strongest? ~ أي مستوى إشارة هو الأقوى؟
++ -42 dBm ~ -42 dBm
+- -67 dBm ~ -67 dBm
+- -75 dBm ~ -75 dBm
+- -88 dBm ~ -88 dBm
+= الأقرب إلى الصفر أقوى.
+Q5 Which command displays active connections and listening ports? ~ أي أمر يعرض الاتصالات الحالية والمنافذ المستمعة؟
++ netstat ~ الاتصالات
+- ping ~ الفحص
+- tracert ~ تتبع المسار
+- nslookup ~ فحص DNS
+= ومقابله الحديث في Linux هو ss.
+Q5 One side of a link is full duplex and the other is half duplex. What is the expected symptom? ~ طرف Full Duplex والآخر Half. ما العرض المتوقع؟
++ Slow performance and collisions ~ بطء وتصادمات
+- No DHCP address ~ لا عنوان DHCP
+- Wrong DNS answers ~ أجوبة DNS خاطئة
+- Certificate warnings ~ تحذير شهادات
+= وحّد الإعداد في الطرفين.
+Q5 A fiber link does not come up after installation, and both transceivers are correct. What should be tried first? ~ رابط ألياف لا يعمل بعد التركيب والوحدتان صحيحتان. ماذا تجرب أولًا؟
++ Swap the TX and RX strands ~ تبديل ليفتي الإرسال والاستقبال
+- Change the DNS server ~ تغيير DNS
+- Increase the lease time ~ زيادة مدة الإيجار
+- Enable QoS ~ تفعيل QoS
+= الليفتان معكوستان خطأ شائع.
+Q5 Two hosts report an address conflict. What is the MOST likely cause? ~ جهازان يعرضان رسالة تعارض عناوين. ما السبب الأرجح؟
++ A static address inside the DHCP scope ~ عنوان يدوي داخل مدى DHCP
+- A long cable ~ كابل طويل
+- A missing MX record ~ سجل MX ناقص
+- A weak password ~ كلمة مرور ضعيفة
+= استثنِ العناوين اليدوية من المدى (Exclusion).
+Q5 Phones drop calls while walking between access points. What should be checked? ~ الهواتف تقطع المكالمات عند التنقل بين نقاط الوصول. ماذا تفحص؟
++ Roaming configuration ~ إعداد التجوال
+- PTR records ~ السجلات العكسية
+- Rack height ~ ارتفاع الخزانة
+- BGP peers ~ جيران BGP
+= يجب توحيد SSID والأمان وتداخل التغطية.
+Q5 A network has frequent broadcast storms after a cable was added. What is the MOST likely problem? ~ عواصف بث متكررة بعد إضافة كابل. ما المشكلة الأرجح؟
++ A switching loop with STP disabled ~ حلقة مع تعطيل STP
+- A DNS outage ~ توقف DNS
+- An expired lease ~ إيجار منتهٍ
+- A VPN timeout ~ انتهاء VPN
+= فعّل STP وافصل الكابل الزائد.
+Q5 Which tool shows a break in a fiber cable using visible light? ~ أي أداة تكشف كسرًا في الألياف بضوء مرئي؟
++ Visual fault locator ~ محدد العطل البصري
+- Cable tester for copper ~ فاحص النحاس
+- Toner probe ~ مجس النغمة
+- Spectrum analyzer ~ محلل الطيف
+= ضوء أحمر يتسرب عند موضع الكسر.

@@ -1,0 +1,20 @@
+{
+  "name": "metro-tech",
+  "version": "1.0.0",
+  "private": true,
+  "description": "مترو التقنية: تطبيق عربي تفاعلي لتعلّم الشبكات والأمن السيبراني والسحابة وبايثون",
+  "scripts": {
+    "libs": "node scripts/copy-libs.mjs",
+    "test": "node tests/content.mjs",
+    "android": "node scripts/copy-libs.mjs && cap add android && node scripts/patch-android.mjs && capacitor-assets generate --android && cap sync android"
+  },
+  "dependencies": {
+    "@capacitor-community/text-to-speech": "^6.0.0",
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/app": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "pyodide": "~0.29.0"
+  },
+  "devDependencies": { "@capacitor/assets": "^3.0.5", "@capacitor/cli": "^7.0.0" },
+  "engines": { "node": ">=20" }
+}

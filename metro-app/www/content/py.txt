@@ -1,0 +1,1269 @@
+=== py-01 | 1 | 8 | أول سطر لك | Your First Line
+>> الحاسوب خادم سريع جدًا ومطيع جدًا، لكنه لا يخمّن شيئًا. يفعل ما تكتبه حرفيًا، سطرًا بعد سطر.
+البرنامج قائمة أوامر ينفذها الحاسوب بالترتيب من الأعلى. وPython لغة قريبة من الإنجليزية، ولهذا نبدأ بها.
+## print: تكلّم
+الأمر `print` يعرض شيئًا على الشاشة. النص يوضع بين علامتي تنصيص.
+```py
+print("Hello, World!")
+print("أنا أتعلم البرمجة")
+print(3 + 4)
+```
+لاحظ أن `3 + 4` دون تنصيص فحسبها. أما `"3 + 4"` فستُطبع كما هي.
+## التعليقات
+ما بعد `#` تتجاهله بايثون. اكتب به ملاحظات لنفسك.
+```py
+# هذا تعليق لا يظهر
+print("هذا يظهر")
+```
+@code اطبع بطاقتك
+اكتب برنامجًا يطبع سطرين: الأول `Hello` والثاني ناتج ضرب 7 في 6.
+علامة الضرب في بايثون هي `*`.
+---start
+# اكتب الكود هنا
+
+---solution
+print("Hello")
+print(7 * 6)
+---test
+L = out.split("\n")
+assert "Hello" in out, "لم أجد كلمة Hello. انتبه لحرف H الكبير وعلامات التنصيص."
+assert "42" in out, "لم أجد الناتج 42."
+assert "*" in src, "دع بايثون تحسب الناتج بعلامة * ولا تكتبه بيدك."
+---hint
+سطر `print("Hello")` ثم سطر `print(7 * 6)`.
+@end
+Q: ماذا يطبع `print("5 + 5")`؟
++ 5 + 5
+- 10
+- 55
+- خطأ
+= ما بين علامتي التنصيص نص يُطبع كما هو دون حساب.
+
+=== py-02 | 1 | 10 | المتغيرات: صناديق بأسماء | Variables and Types
+>> صناديق في مخزن، وعلى كل صندوق ملصق. تضع شيئًا في الصندوق وتطلبه لاحقًا باسم الملصق.
+```py
+name = "سارة"
+age = 20
+height = 1.65
+is_student = True
+print(name, age, height, is_student)
+```
+علامة `=` لا تعني «يساوي»، بل «ضع القيمة في الصندوق».
+## الأنواع
+|النوع|معناه|مثال|
+|str|نص|"Ali"|
+|int|عدد صحيح|25|
+|float|عدد بكسور|3.14|
+|bool|صح أو خطأ|True|
+اعرف النوع بـ `type(x)`.
+## قواعد الأسماء
+- حروف وأرقام و`_`، ولا يبدأ برقم، ولا مسافات: `user_age`.
+- الحروف الكبيرة تختلف: `Age` غير `age`.
+## التحديث
+```py
+score = 10
+score = score + 5
+score += 1
+print(score)
+```
+يحسب الطرف الأيمن أولًا ثم يضعه في الصندوق. و`+=` اختصار.
+@code محفظتك
+ضع في المتغير `price` القيمة 50، وفي `count` القيمة 3. ثم ضع حاصل ضربهما في `total` واطبعه.
+---start
+price = 50
+
+---solution
+price = 50
+count = 3
+total = price * count
+print(total)
+---test
+assert g["count"] == 3, "المتغير count يجب أن يكون 3."
+assert g["total"] == 150, "المتغير total يجب أن يساوي price × count."
+assert "150" in out, "لا تنس طباعة total."
+---hint
+`total = price * count` ثم `print(total)`.
+@end
+Q: ما نوع القيمة `"15"`؟
++ str
+- int
+- float
+- bool
+= علامات التنصيص تجعلها نصًا حتى لو كان شكلها رقمًا.
+Q: ماذا يطبع هذا الكود: `x = 5` ثم `x = x + 2` ثم `print(x)`؟
++ 7
+- 5
+- x + 2
+- خطأ
+= حُسب الطرف الأيمن 5 + 2 ثم وُضع في x.
+
+=== py-03 | 1 | 10 | اسأل المستخدم | Input and Type Conversion
+>> البرنامج الذي يتكلم ولا يسمع ممل. حان وقت أن يسألك.
+```py
+name = input("ما اسمك؟ ")
+print("أهلًا يا", name)
+```
+يتوقف البرنامج حتى تكتب وتضغط «أدخل».
+## الفخ الأشهر
+`input` تعيد **نصًا دائمًا**. جرّب هذا واكتب 5 ثم 3:
+```py
+a = input("الرقم الأول: ")
+b = input("الرقم الثاني: ")
+print(a + b)
+```
+النتيجة `53` لأن جمع النصوص يلصقها. الحل هو التحويل:
+- `int("5")` يصبح 5، و`float("2.5")` يصبح 2.5، و`str(7)` يصبح "7".
+```py
+a = int(input("الرقم الأول: "))
+b = int(input("الرقم الثاني: "))
+print(a + b)
+```
+@code كم عمرك؟
+اسأل المستخدم عن سنة ميلاده، ثم اطبع عمره في سنة 2027.
+مثلًا إذا أدخل 2000 يطبع 27.
+---start
+year = input("سنة ميلادك: ")
+
+---inputs
+2000
+---solution
+year = int(input("سنة ميلادك: "))
+print(2027 - year)
+---test
+assert "27" in run(2000).replace("2027",""), "عند إدخال 2000 يجب أن يُطبع 27."
+assert "17" in run(2010), "عند إدخال 2010 يجب أن يُطبع 17."
+---hint
+حوّل الإدخال بـ `int(...)` ثم اطرح من 2027.
+@end
+Q: لماذا يفشل `input("العمر: ") + 1`؟
++ لأن input تعيد نصًا ولا يُجمع مع رقم
+- لأن العمر كبير
+- لأن input ممنوعة
+- لأنه يحتاج print
+= يظهر TypeError. استخدم int(input(...)).
+
+=== py-04 | 1 | 10 | العب بالنصوص | Strings
+>> النص عقد من الخرز، ولكل خرزة رقم. والعدّ يبدأ من صفر.
+```py
+word = "Python"
+print(word[0], word[-1])
+print(word[0:3])
+print(len(word))
+```
+- `word[0]` الأول، و`word[-1]` الأخير. و`word[0:3]` من 0 حتى ما قبل 3.
+## f-string: أجمل طريقة للدمج
+```py
+name = "علي"
+score = 95
+print(f"حصل {name} على {score} من 100")
+print(f"نصف الدرجة {score / 2:.1f}")
+```
+ضع `f` قبل التنصيص، والمتغير بين `{ }`. و`:.1f` تعني خانة عشرية واحدة.
+## أدوات جاهزة
+|الأمر|النتيجة|
+|"Ali".upper()|ALI|
+|"Ali".lower()|ali|
+|" hi ".strip()|حذف الفراغات من الطرفين|
+|"a,b".split(",")|قائمة ['a', 'b']|
+|"cat".replace("c","b")|bat|
+|"a" in "cat"|True|
+@code صانع البريد
+لديك `first` و`last`. كوّن البريد بحروف صغيرة هكذا: `sara.ali@metro.com` وضعه في `email` ثم اطبعه.
+---start
+first = "Sara"
+last = "Ali"
+
+---solution
+first = "Sara"
+last = "Ali"
+email = f"{first}.{last}@metro.com".lower()
+print(email)
+---test
+assert g["email"] == "sara.ali@metro.com", "قيمة email يجب أن تكون sara.ali@metro.com وعندك: " + str(g["email"])
+assert "sara.ali@metro.com" in out, "اطبع email."
+---hint
+`f"{first}.{last}@metro.com"` ثم أضف `.lower()`.
+@end
+Q: ما قيمة `"Cloud"[1]`؟
++ l
+- C
+- o
+- u
+= العدّ يبدأ من 0، فالرقم 1 هو الحرف الثاني.
+
+=== py-05 | 1 | 9 | الحساب والمقارنة | Operators
+>> قبل أن نبني آلة حاسبة علينا أن نعرف كيف تحسب بايثون.
+|الرمز|العملية|مثال|
+|+ - *|جمع وطرح وضرب|2 * 3 = 6|
+|/|قسمة بكسور|7 / 2 = 3.5|
+|//|قسمة صحيحة|7 // 2 = 3|
+|%|الباقي|7 % 2 = 1|
+|**|الأس|2 ** 3 = 8|
+الأولوية: الأقواس، ثم الأس، ثم الضرب والقسمة، ثم الجمع والطرح.
+```py
+print(2 + 3 * 4)
+print((2 + 3) * 4)
+print(17 % 5)
+print(2 ** 10)
+```
+الباقي `%` مفيد: `n % 2 == 0` تعني أن العدد زوجي.
+## المقارنة والمنطق
+- `==` يساوي، و`!=` لا يساوي، و`<` و`>` و`<=` و`>=`. النتيجة True أو False.
+- `and` كلاهما، و`or` أحدهما، و`not` العكس.
+```py
+age = 20
+print(age >= 18 and age < 65)
+print(5 == "5")
+```
+?? `=` للإسناد و`==` للمقارنة. الخلط بينهما أشهر خطأ للمبتدئين.
+@code حوّل الثواني
+حوّل `seconds = 3725` إلى ساعات ودقائق وثوانٍ في المتغيرات `h` و`m` و`s`، واطبعها بالشكل `1:2:5`.
+---start
+seconds = 3725
+
+---solution
+seconds = 3725
+h = seconds // 3600
+m = seconds % 3600 // 60
+s = seconds % 60
+print(f"{h}:{m}:{s}")
+---test
+assert g["h"] == 1, "الساعات = seconds // 3600"
+assert g["m"] == 2, "الدقائق: خذ باقي القسمة على 3600 ثم اقسمه على 60 قسمة صحيحة."
+assert g["s"] == 5, "الثواني = seconds % 60"
+assert "1:2:5" in out, "اطبعها بالشكل 1:2:5 باستخدام f-string."
+---hint
+استخدم `//` للقسمة الصحيحة و`%` للباقي.
+@end
+Q: ما ناتج `10 // 3`؟
++ 3
+- 3.33
+- 1
+- 30
+= القسمة الصحيحة تحذف الكسر. والباقي 10 % 3 يساوي 1.
+
+=== py-06 | 1 | 11 | القرارات: إذا | If Statements
+>> إشارة المرور: إذا كانت خضراء فامشِ، وإذا كانت صفراء فتمهل، وإلا فقف. البرنامج يقرر بالطريقة نفسها.
+```py
+age = int(input("عمرك: "))
+if age >= 18:
+    print("أهلًا، تفضل")
+elif age >= 13:
+    print("تحتاج موافقة ولي أمرك")
+else:
+    print("غير مسموح")
+```
+## ثلاث قواعد
+1. نهاية السطر نقطتان `:`.
+2. ما داخل الشرط يبدأ بأربع مسافات. المسافات هنا جزء من اللغة.
+3. يُنفذ أول شرط صحيح فقط ثم يخرج.
+بين `if` و`else` ضع ما تشاء من `elif`.
+@code تقدير الطالب
+اسأل عن الدرجة ثم اطبع: `A` من 90 فأعلى، و`B` من 80، و`C` من 70، وغير ذلك `F`.
+---start
+score = int(input("الدرجة: "))
+
+---inputs
+85
+---solution
+score = int(input("الدرجة: "))
+if score >= 90:
+    print("A")
+elif score >= 80:
+    print("B")
+elif score >= 70:
+    print("C")
+else:
+    print("F")
+---test
+for v, e in [(95,"A"),(90,"A"),(85,"B"),(70,"C"),(40,"F")]:
+    r = run(v)
+    last = r.replace("الدرجة","").split(str(v))[-1]
+    assert e in last, f"عند إدخال {v} يجب أن يُطبع {e}."
+    assert sum(c in last for c in "ABCF") == 1, f"عند إدخال {v} طُبع أكثر من تقدير. استخدم elif بدل if."
+---hint
+ابدأ بالأعلى: `if score >= 90:` ثم `elif score >= 80:` وهكذا.
+@end
+Q: ماذا يُطبع إذا كان x = 15 والكود: `if x > 10:` اطبع «كبير»، `elif x > 5:` اطبع «متوسط»؟
++ كبير فقط
+- متوسط فقط
+- كبير ومتوسط
+- لا شيء
+= يُنفذ أول شرط صحيح ويتجاهل الباقي.
+
+=== py-07 | 1 | 10 | كرّر حتى: while | While Loops
+>> ابقَ تحاول فتح القفل **ما دام** مقفلًا. حلقة while تكرر ما دام الشرط صحيحًا.
+```py
+n = 3
+while n > 0:
+    print(n)
+    n = n - 1
+print("انطلاق!")
+```
+لو نسيت `n = n - 1` لبقي الشرط صحيحًا إلى الأبد: حلقة لا نهائية. التطبيق سيوقفها بعد ثوانٍ، فلا تقلق.
+## break وcontinue
+- `break` يخرج من الحلقة فورًا. `continue` يتخطى إلى الدورة التالية.
+```py
+while True:
+    w = input("اكتب كلمة أو خروج: ")
+    if w == "خروج":
+        break
+    print("كتبت", w)
+```
+النمط `while True` مع `break` أساس كل برنامج فيه قائمة خيارات، وستستخدمه في الآلة الحاسبة.
+@code خمّن الرقم
+الرقم السري 7. كرر سؤال المستخدم حتى يصيب. اطبع `أكبر` إذا كان السري أكبر من تخمينه، و`أصغر` إذا كان أصغر، و`صحيح` عند الإصابة ثم توقف.
+---start
+secret = 7
+while True:
+    guess = int(input("خمّن: "))
+    
+---inputs
+3
+9
+7
+---solution
+secret = 7
+while True:
+    guess = int(input("خمّن: "))
+    if guess == secret:
+        print("صحيح")
+        break
+    elif guess < secret:
+        print("أكبر")
+    else:
+        print("أصغر")
+---test
+r = run(3, 9, 7)
+assert "أكبر" in r and "أصغر" in r and "صحيح" in r, "مع التخمينات 3 ثم 9 ثم 7 يجب أن تظهر: أكبر، أصغر، صحيح."
+assert r.index("أكبر") < r.index("أصغر") < r.index("صحيح"), "الترتيب معكوس. إذا خمّن 3 والسري 7 فالسري أكبر."
+assert "أكبر" not in run(7), "عند الإصابة من أول مرة لا تطبع أكبر."
+---hint
+داخل الحلقة: `if guess == secret:` ثم اطبع و`break`. ثم `elif guess < secret:` و`else:`.
+@end
+Q: ما الذي يوقف `while True`؟
++ break
+- continue
+- print
+- else
+= الشرط صحيح دائمًا، فلا يخرج منها إلا break أو خطأ أو return.
+
+=== py-08 | 1 | 10 | كرّر لكل: for | For Loops and range
+>> ساعي البريد يمر على كل بيت في الشارع مرة واحدة. حلقة for تمر على كل عنصر.
+```py
+for letter in "مترو":
+    print(letter)
+
+for i in range(5):
+    print(i)
+```
+`range(5)` تعطي 0 إلى 4. و`range(1, 6)` تعطي 1 إلى 5. و`range(0, 10, 2)` تقفز باثنين.
+## نمط التجميع
+متغير يبدأ بصفر ويزيد في كل دورة:
+```py
+total = 0
+for n in range(1, 11):
+    total += n
+print(total)
+```
+## حلقة داخل حلقة
+```py
+for i in range(1, 4):
+    for j in range(1, 4):
+        print(i * j, end=" ")
+    print()
+```
+@code مجموع الأعداد الزوجية
+اجمع كل الأعداد الزوجية من 1 إلى 100 في المتغير `total` واطبعه.
+---start
+total = 0
+
+---solution
+total = 0
+for n in range(1, 101):
+    if n % 2 == 0:
+        total += n
+print(total)
+---test
+assert g["total"] == 2550, "المجموع الصحيح 2550. تأكد أن النهاية تشمل 100، فـ range لا تشمل الرقم الأخير."
+assert "for" in src, "استخدم حلقة for."
+assert "2550" in out, "اطبع total."
+---hint
+`for n in range(1, 101):` ثم `if n % 2 == 0:` ثم `total += n`.
+@end
+Q: كم مرة تدور `for i in range(2, 6)`؟
++ 4
+- 5
+- 6
+- 2
+= القيم 2 و3 و4 و5. الرقم الأخير غير مشمول.
+
+=== py-09 | 2 | 11 | القوائم | Lists
+>> قطار بعربات مرقمة. تضيف عربة، وتحذف أخرى، وتمر عليها كلها.
+```py
+devices = ["router", "switch", "server"]
+print(devices[0], len(devices))
+devices.append("firewall")
+devices.remove("switch")
+devices[0] = "core-router"
+print(devices)
+```
+## أدوات مهمة
+|الأمر|عمله|
+|a.append(x)|إضافة في النهاية|
+|a.pop()|حذف الأخير وإعادته|
+|a.sort()|ترتيب القائمة نفسها|
+|sorted(a)|نسخة مرتبة|
+|sum(a), max(a), min(a)|المجموع والأكبر والأصغر|
+|x in a|هل موجود؟|
+## المرور مع الرقم
+```py
+for i, d in enumerate(["ping", "dns", "dhcp"], 1):
+    print(i, d)
+```
+@code متوسط الدرجات
+لديك قائمة `grades`. احسب المتوسط في `avg`، وضع الدرجات التي هي 60 فأعلى في قائمة جديدة `passed`.
+---start
+grades = [90, 45, 70, 60, 35]
+passed = []
+
+---solution
+grades = [90, 45, 70, 60, 35]
+passed = []
+avg = sum(grades) / len(grades)
+for x in grades:
+    if x >= 60:
+        passed.append(x)
+print(avg, passed)
+---test
+assert g["avg"] == 60, "المتوسط = sum(grades) / len(grades) ويساوي 60."
+assert g["passed"] == [90, 70, 60], "القائمة passed يجب أن تكون [90, 70, 60]."
+---hint
+مرّ على كل درجة بـ for، وإن كانت `>= 60` فاستخدم `passed.append(x)`.
+@end
+Q: `a = [1, 2, 3]` ثم `a.append(4)`. ما قيمة `a[-1]`؟
++ 4
+- 3
+- 1
+- خطأ
+= الرقم -1 يعني آخر عنصر، وقد أصبح 4.
+
+=== py-10 | 2 | 11 | القواميس والمجموعات | Dictionaries, Tuples and Sets
+>> في القائمة تبحث بالرقم، وفي القاموس تبحث بالاسم، مثل دليل الهاتف.
+```py
+ports = {"SSH": 22, "HTTP": 80, "HTTPS": 443}
+print(ports["SSH"])
+ports["DNS"] = 53
+for name, number in ports.items():
+    print(name, "يعمل على", number)
+```
+- `d["x"]` يعطي خطأ KeyError إن لم يوجد. `d.get("x", 0)` يعطي القيمة البديلة بأمان.
+## نمط العدّ
+يُستخدم كثيرًا في تحليل السجلات:
+```py
+words = ["ok", "fail", "ok", "fail", "fail"]
+count = {}
+for w in words:
+    count[w] = count.get(w, 0) + 1
+print(count)
+```
+## Tuple وSet
+- **Tuple** `(10, 20)` قائمة لا تتغير، للإحداثيات والثوابت.
+- **Set** `{1, 2}` دون تكرار ودون ترتيب. `set([1,1,2])` يحذف المكرر.
+@code من يهاجمنا؟
+القائمة `ips` فيها عناوين حاولت الدخول. عُدّ كل عنوان في القاموس `count`، وضع في `suspects` العناوين التي تكررت 3 مرات فأكثر.
+---start
+ips = ["10.0.0.5", "203.0.113.9", "203.0.113.9", "10.0.0.7", "203.0.113.9"]
+count = {}
+suspects = []
+
+---solution
+ips = ["10.0.0.5", "203.0.113.9", "203.0.113.9", "10.0.0.7", "203.0.113.9"]
+count = {}
+suspects = []
+for ip in ips:
+    count[ip] = count.get(ip, 0) + 1
+for ip, n in count.items():
+    if n >= 3:
+        suspects.append(ip)
+print(suspects)
+---test
+assert g["count"] == {"10.0.0.5": 1, "203.0.113.9": 3, "10.0.0.7": 1}, "العدّ غير صحيح. استخدم count.get(ip, 0) + 1."
+assert list(g["suspects"]) == ["203.0.113.9"], "القائمة suspects يجب أن تحوي 203.0.113.9 فقط."
+---hint
+الحلقة الأولى للعدّ، والثانية `for ip, n in count.items():` لاختيار من بلغ 3.
+@end
+Q: أي نوع يحذف التكرار تلقائيًا؟
++ set
+- list
+- tuple
+- str
+= المجموعة لا تقبل عنصرين متساويين.
+
+=== py-11 | 2 | 12 | الدوال: اصنع أوامرك | Functions
+>> آلة القهوة: تضغط زرًا واحدًا فتطحن وتسخن وتصب. الدالة زر تصنعه أنت لخطوات كثيرة.
+```py
+def greet(name):
+    print(f"أهلًا {name}")
+
+greet("منى")
+greet("سالم")
+```
+## return: أعد نتيجة
+```py
+def area(w, h):
+    return w * h
+
+room = area(4, 5)
+print(room + area(2, 3))
+```
+- `print` تعرض للإنسان، و`return` تعطي القيمة للبرنامج ليكمل بها. بعد `return` تنتهي الدالة.
+## قيم افتراضية
+```py
+def power(base, exp=2):
+    return base ** exp
+
+print(power(5), power(2, 8))
+```
+المتغير المعرّف داخل الدالة لا يُرى خارجها (**Scope**).
+@code عدد الأجهزة في الشبكة
+اكتب الدالة `hosts(prefix)` التي تعيد عدد الأجهزة الفعلية في الشبكة. القاعدة: 2 أس (32 − prefix) ثم ناقص 2.
+---start
+def hosts(prefix):
+    
+---solution
+def hosts(prefix):
+    return 2 ** (32 - prefix) - 2
+
+print(hosts(24))
+---test
+f = g["hosts"]
+assert f(24) is not None, "الدالة لا تعيد شيئًا. استخدم return لا print."
+assert f(24) == 254, "hosts(24) يجب أن تعيد 254."
+assert f(26) == 62 and f(30) == 2, "تحقق من القاعدة مع 26 و30."
+---hint
+سطر واحد: `return 2 ** (32 - prefix) - 2`.
+@end
+Q: دالة فيها print وليس فيها return. ما قيمة `x = f()`؟
++ None
+- 0
+- النص المطبوع
+- خطأ
+= الدالة دون return تعيد None.
+
+=== py-12 | 3 | 10 | حين تقع الأخطاء | Errors and Exceptions
+>> شبكة الأمان تحت لاعب السيرك لا تمنع السقوط، لكنها تمنع الكارثة.
+رسائل الخطأ صديقتك. اقرأ **آخر سطر** أولًا: نوع الخطأ والسبب، ثم رقم السطر.
+|الخطأ|السبب|
+|SyntaxError|خطأ كتابة، كنسيان : أو قوس|
+|NameError|اسم غير معرّف|
+|TypeError|خلط أنواع|
+|ValueError|قيمة غير صالحة، مثل int("abc")|
+|ZeroDivisionError|قسمة على صفر|
+## try / except
+```py
+try:
+    n = int(input("رقم: "))
+    print(100 / n)
+except ValueError:
+    print("هذا ليس رقمًا")
+except ZeroDivisionError:
+    print("لا أقسم على صفر")
+```
+اذكر نوع الخطأ دائمًا. كتابة `except:` وحدها تخفي أخطاء لم تتوقعها.
+## اسأل حتى يصيب
+```py
+while True:
+    try:
+        age = int(input("عمرك: "))
+        break
+    except ValueError:
+        print("أرقام فقط من فضلك")
+print("شكرًا،", age)
+```
+@code قسمة آمنة
+اكتب `safe_div(a, b)` تعيد ناتج القسمة، وإن كان المقام صفرًا تعيد النص `خطأ`.
+---start
+def safe_div(a, b):
+    
+---solution
+def safe_div(a, b):
+    try:
+        return a / b
+    except ZeroDivisionError:
+        return "خطأ"
+---test
+f = g["safe_div"]
+assert f(10, 4) == 2.5, "safe_div(10, 4) يجب أن تعيد 2.5."
+assert f(1, 0) == "خطأ", "عند القسمة على صفر أعد النص: خطأ"
+---hint
+ضع `return a / b` داخل try، و`return "خطأ"` داخل `except ZeroDivisionError:`.
+@end
+Q: ما الخطأ الذي يظهر من `int("عشرة")`؟
++ ValueError
+- TypeError
+- NameError
+- KeyError
+= النوع صحيح (نص) لكن قيمته لا تصلح للتحويل.
+
+=== py-13 | 3 | 10 | احفظ بياناتك | Files and JSON
+>> المتغيرات ذاكرة تُمسح عند الإغلاق. والملف دفتر يبقى.
+```py
+with open("notes.txt", "w", encoding="utf-8") as f:
+    f.write("السطر الأول\n")
+    f.write("السطر الثاني\n")
+
+with open("notes.txt", encoding="utf-8") as f:
+    for line in f:
+        print(line.strip())
+```
+- `"w"` كتابة وتمسح القديم، و`"a"` إضافة، و`"r"` قراءة وهي الافتراضية. و`with` تغلق الملف وحدها.
+## JSON: القوائم والقواميس في ملف
+```py
+import json
+data = {"name": "سارة", "xp": 120}
+with open("save.json", "w", encoding="utf-8") as f:
+    json.dump(data, f, ensure_ascii=False)
+with open("save.json", encoding="utf-8") as f:
+    back = json.load(f)
+print(back["xp"] + 10)
+```
+JSON هي الصيغة التي تتبادل بها المواقع والخدمات السحابية بياناتها.
+?? الملفات التي تنشئها هنا مؤقتة وقد تُمسح عند إغلاق التطبيق. على حاسوبك ستبقى.
+@code اقرأ السجل
+الكود ينشئ ملف `log.txt`. اقرأه وعُدّ الأسطر التي تحوي `FAIL` في المتغير `fails`.
+---start
+with open("log.txt", "w") as f:
+    f.write("OK ali\nFAIL sara\nFAIL omar\nOK mona\n")
+
+fails = 0
+
+---solution
+with open("log.txt", "w") as f:
+    f.write("OK ali\nFAIL sara\nFAIL omar\nOK mona\n")
+
+fails = 0
+with open("log.txt") as f:
+    for line in f:
+        if "FAIL" in line:
+            fails += 1
+print(fails)
+---test
+assert g["fails"] == 2, "العدد الصحيح 2."
+assert src.count("open(") >= 2, "افتح الملف للقراءة واحسب منه."
+---hint
+`with open("log.txt") as f:` ثم `for line in f:` ثم `if "FAIL" in line:`.
+@end
+Q: فتحت ملفًا فيه بيانات بوضع `"w"`. ماذا حدث لمحتواه؟
++ مُسح
+- بقي
+- أُضيف إليه
+- نُسخ
+= استخدم "a" للإضافة دون مسح.
+
+=== py-14 | 3 | 9 | صندوق الأدوات: المكتبات | Modules
+>> لا تصنع المطرقة كل مرة. بايثون تأتي بصندوق أدوات كامل، فقط اطلب ما تريد.
+```py
+import random
+import math
+from datetime import date
+
+print(random.randint(1, 6))
+print(random.choice(["ألياف", "نحاس", "لاسلكي"]))
+print(math.sqrt(144), math.pi)
+print(date(2027, 1, 1).strftime("%d/%m/%Y"))
+```
+## مكتبات تفيدك في الشبكات والأمن
+```py
+import ipaddress, hashlib, secrets
+
+net = ipaddress.ip_network("192.168.1.0/26")
+print(net.network_address, net.broadcast_address, net.num_addresses)
+print(hashlib.sha256(b"hello").hexdigest())
+print(secrets.token_hex(8))
+```
+- `secrets` لتوليد كلمات المرور لأنها آمنة. أما `random` فللألعاب فقط.
+على حاسوبك تضيف مكتبات من الإنترنت بـ `pip install اسم_المكتبة`. لا تثبّت مكتبة قبل التأكد من اسمها، فالأسماء المزيفة منتشرة (Typosquatting).
+@code مولّد كلمات المرور
+اكتب `make_password(n)` تعيد كلمة مرور عشوائية بطول `n` من حروف وأرقام.
+---start
+import secrets
+import string
+
+chars = string.ascii_letters + string.digits
+
+def make_password(n):
+    
+---solution
+import secrets
+import string
+
+chars = string.ascii_letters + string.digits
+
+def make_password(n):
+    result = ""
+    for i in range(n):
+        result += secrets.choice(chars)
+    return result
+
+print(make_password(16))
+---test
+f = g["make_password"]
+p = f(16)
+assert isinstance(p, str), "يجب أن تعيد الدالة نصًا بـ return."
+assert len(p) == 16, "الطول يجب أن يكون 16."
+assert all(c in g["chars"] for c in p), "استخدم الحروف من chars فقط."
+assert f(16) != f(16), "يجب أن تختلف الكلمة كل مرة."
+---hint
+كرر n مرة وأضف `secrets.choice(chars)` إلى النص.
+@end
+Q: لماذا نستخدم secrets بدل random لكلمات المرور؟
++ لأن ناتج random يمكن توقعه
+- لأنها أسرع
+- لأنها أقصر
+- لأن random محذوفة
+= secrets تستخدم مصدرًا عشوائيًا آمنًا من نظام التشغيل.
+
+=== py-15 | 3 | 12 | الكائنات: صمّم أشياءك | Classes and Objects
+>> مخطط البيت ليس بيتًا، لكنك تبني منه مئة بيت. الـ Class مخطط، والكائن (Object) بيت.
+```py
+class Device:
+    def __init__(self, name, ip):
+        self.name = name
+        self.ip = ip
+        self.online = False
+
+    def connect(self):
+        self.online = True
+        print(f"{self.name} متصل على {self.ip}")
+
+pc = Device("PC-1", "10.0.0.5")
+pc.connect()
+print(pc.online)
+```
+- `__init__` تعمل عند الإنشاء وتجهز الخصائص. `self` تعني «هذا الكائن نفسه».
+- الدالة داخل الكلاس تسمى **Method**.
+## لماذا؟
+لأن البيانات والأفعال التي تخصها تبقى معًا. حساب بنكي له رصيد، وله إيداع وسحب.
+@code حساب بنكي
+أكمل الكلاس `Account`. فيه `balance` يبدأ بصفر، و`deposit(x)` تضيف، و`withdraw(x)` تسحب وتعيد `True`. وإن لم يكفِ الرصيد فلا تغيّره وأعد `False`.
+---start
+class Account:
+    def __init__(self):
+        self.balance = 0
+
+    def deposit(self, x):
+        
+---solution
+class Account:
+    def __init__(self):
+        self.balance = 0
+
+    def deposit(self, x):
+        self.balance += x
+
+    def withdraw(self, x):
+        if x > self.balance:
+            return False
+        self.balance -= x
+        return True
+---test
+a = g["Account"]()
+a.deposit(100)
+assert a.balance == 100, "بعد إيداع 100 يجب أن يكون الرصيد 100."
+assert a.withdraw(30) is True and a.balance == 70, "سحب 30 من 100 يعيد True ويبقى 70."
+assert a.withdraw(500) is False and a.balance == 70, "سحب أكثر من الرصيد يعيد False ولا يغيّر شيئًا."
+---hint
+`self.balance += x` في الإيداع. وفي السحب افحص `if x > self.balance:` أولًا.
+@end
+Q: ماذا تعني self؟
++ الكائن الحالي نفسه
+- اسم الكلاس
+- متغير عام
+- مكتبة
+= بها يصل الكائن إلى خصائصه هو دون غيره.
+
+=== py-16 | 3 | 9 | اكتب كمحترف | Pythonic Code
+>> كلاهما يوصلك، لكن أحد الطريقين أقصر وأجمل وأوضح لمن يأتي بعدك.
+## List Comprehension
+```py
+nums = [1, 2, 3, 4, 5, 6]
+squares = [n * n for n in nums]
+evens = [n for n in nums if n % 2 == 0]
+print(squares, evens)
+```
+اقرأها: «أعطني n × n لكل n في nums».
+## lambda والترتيب
+```py
+servers = [("web", 80), ("db", 35), ("mail", 60)]
+servers.sort(key=lambda s: s[1], reverse=True)
+print(servers)
+```
+## عادات نظيفة
+- أسماء واضحة: `total_price` لا `tp`. ودالة واحدة لكل مهمة.
+- قسّم المشكلة الكبيرة إلى دوال صغيرة، وجرّب كل واحدة وحدها.
+- تعليق يشرح **لماذا**، لا ماذا.
+- `if __name__ == "__main__":` تشغّل الكود فقط إن كان الملف هو البرنامج الرئيسي.
+@code صفِّ المنافذ
+من القائمة `ports` كوّن `low` وفيها المنافذ الأقل من 1024 مرتبة تصاعديًا، في سطر واحد إن استطعت.
+---start
+ports = [8080, 443, 22, 3389, 80]
+
+---solution
+ports = [8080, 443, 22, 3389, 80]
+low = sorted([p for p in ports if p < 1024])
+print(low)
+---test
+assert g["low"] == [22, 80, 443], "القائمة low يجب أن تكون [22, 80, 443]."
+---hint
+`sorted([p for p in ports if p < 1024])`
+@end
+Q: ما ناتج `[x * 2 for x in [1, 2, 3] if x > 1]`؟
++ [4, 6]
+- [2, 4, 6]
+- [2, 3]
+- [1, 2, 3]
+= يصفّي أولًا فيبقى 2 و3، ثم يضرب كلًا منهما في 2.
+
+=== py-17 | 4 | 25 | مشروع الآلة الحاسبة | Project: Calculator
+>> وصلت إلى اللحظة المنتظرة: برنامج كامل من تصميمك. سنبنيه طابقًا بعد طابق، وفي النهاية تعمل أزراره بكودك.
+## كيف يفكر المبرمج قبل الكتابة؟
+1. **المدخل**: نص مثل `"12+3*2"`.
+2. **المخرج**: الرقم 18.
+3. **التقسيم**: أولًا نقطّع النص إلى أرقام ورموز، ثم نحسب الضرب والقسمة، ثم الجمع والطرح.
+?? قد تجد من يستخدم `eval(text)` في سطر واحد. هذا خطر أمني: يستطيع المستخدم كتابة أي كود وسينفذه برنامجك. المبرمج الأمني يبنيها بنفسه.
+@code الطابق الأول: عملية واحدة
+اكتب `operate(a, op, b)`. المتغير `op` واحد من `+ - * /`. وعند القسمة على صفر أعد `None`.
+---start
+def operate(a, op, b):
+    if op == "+":
+        return a + b
+    
+---solution
+def operate(a, op, b):
+    if op == "+":
+        return a + b
+    elif op == "-":
+        return a - b
+    elif op == "*":
+        return a * b
+    elif op == "/":
+        if b == 0:
+            return None
+        return a / b
+---test
+f = g["operate"]
+assert f(2, "+", 3) == 5, "الجمع لا يعمل."
+assert f(2, "-", 3) == -1, "الطرح لا يعمل."
+assert f(2, "*", 3) == 6, "الضرب لا يعمل."
+assert f(9, "/", 2) == 4.5, "القسمة لا تعمل."
+assert f(1, "/", 0) is None, "القسمة على صفر يجب أن تعيد None."
+---hint
+أضف `elif op == "-":` وهكذا لبقية الرموز. وفي القسمة افحص `b == 0` أولًا.
+@end
+@code الطابق الثاني: التقطيع
+اكتب `tokenize(text)` تحوّل `"12+3*2"` إلى `[12.0, "+", 3.0, "*", 2.0]`.
+اجمع الأرقام المتتابعة والنقطة في `num`، وعندما تجد رمزًا أضف الرقم ثم الرمز.
+---start
+def tokenize(text):
+    tokens = []
+    num = ""
+    for c in text:
+        if c.isdigit() or c == ".":
+            num += c
+        else:
+            # أضف الرقم المجموع ثم الرمز، وأفرغ num
+            pass
+    # لا تنس الرقم الأخير
+    return tokens
+---solution
+def tokenize(text):
+    tokens = []
+    num = ""
+    for c in text:
+        if c.isdigit() or c == ".":
+            num += c
+        else:
+            if num:
+                tokens.append(float(num))
+                num = ""
+            tokens.append(c)
+    if num:
+        tokens.append(float(num))
+    return tokens
+
+print(tokenize("12+3*2"))
+---test
+f = g["tokenize"]
+assert f("12+3") == [12.0, "+", 3.0], 'tokenize("12+3") يجب أن تعيد [12.0, "+", 3.0] وعندك: ' + str(f("12+3"))
+assert f("12+3*2") == [12.0, "+", 3.0, "*", 2.0], "جرّب 12+3*2."
+assert f("1.5/2") == [1.5, "/", 2.0], "الكسور مثل 1.5 لا تعمل."
+---hint
+في else: `if num: tokens.append(float(num)); num = ""` ثم `tokens.append(c)`. وبعد الحلقة أضف الرقم الأخير.
+@end
+## الطابق الثالث: الأولوية
+كيف نجعل الضرب قبل الجمع؟ نمر مرتين:
+1. المرور الأول: كلما وجدنا `*` أو `/` نحسبه ونستبدل الثلاثة (رقم، رمز، رقم) بالناتج.
+2. المرور الثاني: الشيء نفسه مع `+` و`-`.
+@flow حساب 2+3*4 :: البداية: [2, +, 3, *, 4] > المرور الأول وجد *: نحسب 3 × 4 = 12 > بعد الاستبدال: [2, +, 12] > المرور الثاني وجد +: نحسب 2 + 12 = 14 > بعد الاستبدال: [14] وهو الجواب
+@code الطابق الأخير: اجمع كل شيء
+اكتب `calculate(text)` التي تعيد الناتج. إن كان عددًا صحيحًا فأعده دون `.0`، وعند القسمة على صفر أعد `خطأ`. أكمل الحلقة داخل `reduce`.
+---start
+def operate(a, op, b):
+    if op == "+":
+        return a + b
+    if op == "-":
+        return a - b
+    if op == "*":
+        return a * b
+    return None if b == 0 else a / b
+
+def tokenize(text):
+    tokens, num = [], ""
+    for c in text:
+        if c.isdigit() or c == ".":
+            num += c
+        else:
+            if num:
+                tokens.append(float(num))
+                num = ""
+            tokens.append(c)
+    if num:
+        tokens.append(float(num))
+    return tokens
+
+def reduce(t, ops):
+    i = 1
+    while i < len(t) - 1:
+        if t[i] in ops:
+            # احسب t[i-1] و t[i] و t[i+1]
+            # وإن كان الناتج None فأعد None
+            # ثم ضع الناتج مكان العناصر الثلاثة: t[i-1:i+2] = [r]
+            pass
+        i += 2
+    return t
+
+def calculate(text):
+    t = tokenize(text)
+    t = reduce(t, "*/")
+    # كرر مع + و - ثم أعد الناتج
+
+---solution
+def operate(a, op, b):
+    if op == "+":
+        return a + b
+    if op == "-":
+        return a - b
+    if op == "*":
+        return a * b
+    return None if b == 0 else a / b
+
+def tokenize(text):
+    tokens, num = [], ""
+    for c in text:
+        if c.isdigit() or c == ".":
+            num += c
+        elif c == "-" and not num and (not tokens or tokens[-1] in list("+-*/(")):
+            num = "-"          # إشارة سالبة وليست طرحًا
+            if not tokens and text.strip()[1:2] == "(":
+                tokens, num = [0.0, "-"], ""
+        elif c != " ":
+            if num:
+                tokens.append(float(num))
+                num = ""
+            tokens.append(c)
+    if num:
+        tokens.append(float(num))
+    return tokens
+
+def reduce(t, ops):
+    i = 1
+    while i < len(t) - 1:
+        if t[i] in ops:
+            r = operate(t[i - 1], t[i], t[i + 1])
+            if r is None:
+                return None
+            t[i - 1:i + 2] = [r]
+        else:
+            i += 2
+    return t
+
+def solve(t):
+    # احسب ما داخل الأقواس أولًا، من الداخل إلى الخارج
+    while ")" in t:
+        end = t.index(")")
+        start = end
+        while t[start] != "(":
+            start -= 1
+        inner = solve(t[start + 1:end])
+        if inner is None:
+            return None
+        t[start:end + 1] = [inner]
+    t = reduce(t, ["*", "/"])
+    if t is None:
+        return None
+    t = reduce(t, ["+", "-"])
+    return t[0]
+
+def calculate(text):
+    r = solve(tokenize(text))
+    if r is None:
+        return "خطأ"
+    r = round(r, 10)
+    return int(r) if r == int(r) else r
+
+print(calculate("2+3*4"))
+---test
+f = g["calculate"]
+def chk(e, v):
+    r = f(e)
+    assert r is not None, "calculate لا تعيد شيئًا. لا تنس return."
+    assert str(r) == str(v), f"{e} يجب أن تعطي {v} وعندك {r}."
+chk("2+3", 5)
+chk("2+3*4", 14)
+chk("10-4-3", 3)
+chk("20/4/5", 1)
+chk("7/2", 3.5)
+chk("1/0", "خطأ")
+---hint
+داخل if: `r = operate(t[i-1], t[i], t[i+1])` ثم `if r is None: return None` ثم `t[i-1:i+2] = [r]`. وانقل `i += 2` إلى `else` لأن القائمة تقصر بعد الاستبدال. وفي calculate: إن كان t يساوي None أعد "خطأ"، وإلا كرر مع `"+-"` وخذ `t[0]`.
+@end
+## ركّب كودك في آلة حقيقية
+كودك جاهز. في المختبر التالي آلة حاسبة بأزرار، وكل ضغطة `=` تستدعي دالة `calculate` التي كتبتها. اضغط «استخدم كودي من درس المشروع».
+التحدي الإضافي: اجعلها تدعم الأقواس والأعداد السالبة. الحل الكامل في زر «أظهر حلًا كاملًا».
+@lab calc
+
+=== py-18 | 4 | 18 | مشروع مدير المصروفات | Project: Expense Manager
+>> نظام حقيقي له قائمة خيارات، ويضيف ويعرض ويحسب ويحفظ. كل التطبيقات التي تستخدمها نسخ أكبر من هذا.
+## التصميم
+- **البيانات**: قائمة قواميس، كل مصروف `{"name": "قهوة", "price": 5, "cat": "طعام"}`.
+- **العمليات**: إضافة، ومجموع، ومجموع حسب التصنيف، وحفظ وتحميل.
+- **الواجهة**: قائمة تتكرر حتى يختار المستخدم الخروج.
+نفصل العمليات عن الواجهة، فلو أردت لاحقًا موقعًا أو تطبيقًا بقيت العمليات كما هي.
+@code محرك المصروفات
+أكمل الكلاس: `add` تضيف مصروفًا، و`total` تعيد المجموع، و`by_category` تعيد قاموسًا بمجموع كل تصنيف.
+---start
+class Expenses:
+    def __init__(self):
+        self.items = []
+
+    def add(self, name, price, cat):
+        self.items.append({"name": name, "price": price, "cat": cat})
+
+    def total(self):
+        pass
+
+    def by_category(self):
+        pass
+---solution
+class Expenses:
+    def __init__(self):
+        self.items = []
+
+    def add(self, name, price, cat):
+        self.items.append({"name": name, "price": price, "cat": cat})
+
+    def total(self):
+        return sum(x["price"] for x in self.items)
+
+    def by_category(self):
+        result = {}
+        for x in self.items:
+            result[x["cat"]] = result.get(x["cat"], 0) + x["price"]
+        return result
+---test
+e = g["Expenses"]()
+assert e.total() == 0, "المجموع دون مصروفات يجب أن يكون 0."
+e.add("قهوة", 5, "طعام"); e.add("كتاب", 30, "تعليم"); e.add("غداء", 20, "طعام")
+assert e.total() == 55, "المجموع يجب أن يكون 55."
+assert e.by_category() == {"طعام": 25, "تعليم": 30}, "تجميع التصنيفات غير صحيح."
+---hint
+للمجموع مرّ على `self.items` واجمع `x["price"]`. وللتصنيفات استخدم نمط العدّ مع `get`.
+@end
+## البرنامج الكامل
+شغّله، وأضف مصروفات، ثم اقرأ الكود سطرًا سطرًا. جرّب أن تضيف خيارًا للحذف.
+```py
+import json, os
+
+FILE = "expenses.json"
+items = []
+if os.path.exists(FILE):
+    with open(FILE, encoding="utf-8") as f:
+        items = json.load(f)
+
+def ask_price():
+    while True:
+        try:
+            p = float(input("السعر: "))
+            if p > 0:
+                return p
+            print("اكتب رقمًا أكبر من صفر")
+        except ValueError:
+            print("أرقام فقط")
+
+while True:
+    print("\n1) إضافة  2) عرض  3) ملخص  4) حفظ وخروج")
+    choice = input("اختيارك: ")
+    if choice == "1":
+        name = input("الاسم: ")
+        items.append({"name": name, "price": ask_price(), "cat": input("التصنيف: ")})
+        print("تمت الإضافة")
+    elif choice == "2":
+        for i, x in enumerate(items, 1):
+            print(f"{i}. {x['name']} | {x['price']:.2f} | {x['cat']}")
+    elif choice == "3":
+        cats = {}
+        for x in items:
+            cats[x["cat"]] = cats.get(x["cat"], 0) + x["price"]
+        for c, t in sorted(cats.items(), key=lambda k: -k[1]):
+            print(c, t)
+        print("المجموع", sum(x["price"] for x in items))
+    elif choice == "4":
+        with open(FILE, "w", encoding="utf-8") as f:
+            json.dump(items, f, ensure_ascii=False)
+        print("حُفظت البيانات")
+        break
+    else:
+        print("اختر من 1 إلى 4")
+```
+Q: لماذا فصلنا الكلاس عن قائمة الخيارات؟
++ لإعادة استخدام المنطق مع أي واجهة أخرى
+- لأن بايثون تمنع جمعهما
+- لتصغير الملف
+- لتسريع الطباعة
+= الواجهة قد تصبح موقعًا أو تطبيقًا، والمنطق لا يتغير.
+
+=== py-19 | 4 | 14 | مشروع فاحص كلمات المرور | Project: Password Checker
+>> الآن تلتقي خطوطك: بايثون تخدم الأمن السيبراني.
+## المطلوب
+برنامج يعطي الكلمة درجة ويشرح نقاط ضعفها. ولا تُحفظ كلمة المرور أبدًا كنص، بل كتجزئة مع Salt.
+@code محرك الفحص
+اكتب `check(pw)` تعيد درجة من 0 إلى 5. نقطة لكل شرط يتحقق: الطول 12 فأكثر، وفيها حرف صغير، وفيها حرف كبير، وفيها رقم، وفيها رمز (ليس حرفًا ولا رقمًا).
+---start
+def check(pw):
+    score = 0
+    if len(pw) >= 12:
+        score += 1
+    
+    return score
+---solution
+def check(pw):
+    score = 0
+    if len(pw) >= 12:
+        score += 1
+    if any(c.islower() for c in pw):
+        score += 1
+    if any(c.isupper() for c in pw):
+        score += 1
+    if any(c.isdigit() for c in pw):
+        score += 1
+    if any(not c.isalnum() for c in pw):
+        score += 1
+    return score
+---test
+f = g["check"]
+assert f("") == 0, "الكلمة الفارغة درجتها 0."
+assert f("abc") == 1, "abc فيها حرف صغير فقط، فدرجتها 1."
+assert f("Abc123") == 3, "Abc123 درجتها 3."
+assert f("Tree-River-88-lamp") == 5, "Tree-River-88-lamp درجتها 5."
+---hint
+`any(c.isupper() for c in pw)` تعني: هل يوجد حرف كبير؟ وللرمز: `any(not c.isalnum() for c in pw)`.
+@end
+## الحفظ الآمن
+```py
+import hashlib, secrets
+
+def stretch(pw, salt):
+    h = salt + pw.encode()
+    for _ in range(50_000):
+        h = hashlib.sha256(h + salt).digest()
+    return h
+
+def store(pw):
+    salt = secrets.token_bytes(16)
+    return salt, stretch(pw, salt)
+
+def verify(pw, salt, h):
+    return secrets.compare_digest(h, stretch(pw, salt))
+
+salt, h = store("Tree-River-88")
+print("المحفوظ:", h.hex()[:32], "...")
+print("كلمة صحيحة؟", verify("Tree-River-88", salt, h))
+print("كلمة خاطئة؟", verify("tree-river-88", salt, h))
+```
+ترى هنا ما تعلمته في الأمن: **Salt** يمنع الجداول الجاهزة، والتكرار 50 ألف مرة يبطئ المهاجم (**Key Stretching**). هذا الكود للفهم فقط. في مشروع حقيقي لا تكتب الخوارزمية بنفسك، بل استخدم دالة جاهزة مثل `hashlib.pbkdf2_hmac` أو مكتبة Argon2.
+Q: لماذا نحفظ salt مع التجزئة؟
++ لأننا نحتاجه لإعادة الحساب عند التحقق
+- لأنه كلمة المرور
+- ليفك التشفير
+- لتصغير الملف
+= الملح ليس سرًا. فائدته أن كل مستخدم له ناتج مختلف.
+
+=== py-20 | 4 | 16 | مشروع محلل السجلات والشبكات | Project: Log Analyzer and Subnet Tool
+>> هذا ما يفعله محلل الأمن كل يوم، لكن بعشرة أسطر بدل عشر ساعات.
+@code كاشف محاولات الاختراق
+اكتب `attackers(log, limit)` تأخذ نصًا متعدد الأسطر، وتعيد قائمة بعناوين IP التي لها `FAIL` بعدد `limit` فأكثر. شكل السطر: `FAIL ali 203.0.113.9`.
+---start
+def attackers(log, limit):
+    count = {}
+    for line in log.split("\n"):
+        parts = line.split()
+        # إن كان السطر FAIL فزد عدّاد العنوان parts[2]
+    return []
+---solution
+def attackers(log, limit):
+    count = {}
+    for line in log.split("\n"):
+        parts = line.split()
+        if len(parts) == 3 and parts[0] == "FAIL":
+            count[parts[2]] = count.get(parts[2], 0) + 1
+    return [ip for ip, n in count.items() if n >= limit]
+---test
+log = "OK mona 10.0.0.4\nFAIL ali 203.0.113.9\nFAIL sara 203.0.113.9\n\nFAIL omar 10.0.0.8\nFAIL huda 203.0.113.9"
+f = g["attackers"]
+assert f(log, 3) == ["203.0.113.9"], "مع الحد 3 يجب أن تعيد 203.0.113.9 فقط. وانتبه للسطر الفارغ."
+assert sorted(f(log, 1)) == ["10.0.0.8", "203.0.113.9"], "مع الحد 1 يجب أن يظهر العنوانان."
+assert f("", 1) == [], "السجل الفارغ يعيد قائمة فارغة."
+---hint
+افحص `len(parts) == 3 and parts[0] == "FAIL"` ثم استخدم نمط العدّ، وفي النهاية List Comprehension.
+@end
+@code حاسبة الشبكات
+اكتب `subnet(cidr)` تعيد قاموسًا فيه `network` و`broadcast` و`hosts` لعنوان مثل `192.168.1.77/26`. استعن بمكتبة `ipaddress`.
+---start
+import ipaddress
+
+def subnet(cidr):
+    net = ipaddress.ip_network(cidr, strict=False)
+    
+---solution
+import ipaddress
+
+def subnet(cidr):
+    net = ipaddress.ip_network(cidr, strict=False)
+    return {
+        "network": str(net.network_address),
+        "broadcast": str(net.broadcast_address),
+        "hosts": net.num_addresses - 2,
+    }
+
+print(subnet("192.168.1.77/26"))
+---test
+r = g["subnet"]("192.168.1.77/26")
+assert r is not None, "أعد القاموس بـ return."
+assert str(r["network"]) == "192.168.1.64", "عنوان الشبكة يجب أن يكون 192.168.1.64."
+assert str(r["broadcast"]) == "192.168.1.127", "عنوان البث يجب أن يكون 192.168.1.127."
+assert r["hosts"] == 62, "عدد الأجهزة 62."
+---hint
+`net.network_address` و`net.broadcast_address` و`net.num_addresses - 2`.
+@end
+## إلى أين بعد هنا؟
+أصبحت تفهم المتغيرات والشروط والحلقات والدوال والكائنات والملفات، وبنيت خمسة برامج. لتكمل على حاسوبك:
+1. ثبّت Python من python.org ومحرر VS Code.
+2. أعد كتابة الآلة الحاسبة من ذاكرتك.
+3. ارفع مشاريعك إلى GitHub بما تعلمته في خط السحابة.
+Q: ما فائدة `strict=False` في ip_network؟
++ قبول عنوان جهاز داخل الشبكة لا عنوان الشبكة فقط
+- تشفير العنوان
+- تحويله إلى IPv6
+- تسريع البرنامج
+= دونها يظهر ValueError لأن 192.168.1.77 ليس بداية الشبكة.

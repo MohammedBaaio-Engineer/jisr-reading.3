@@ -1,0 +1,402 @@
+Q1 Developers want to deploy code without managing servers or operating systems. Which model fits BEST? ~ مطورون يريدون نشر الكود دون إدارة خوادم أو أنظمة تشغيل. أي نموذج أنسب؟
++ PaaS ~ منصة كخدمة
+- IaaS ~ بنية كخدمة
+- SaaS ~ برنامج كخدمة
+- Colocation ~ استضافة عتاد
+= المنصة تدير كل ما تحت الكود.
+Q1 In every cloud service model, who is responsible for customer data? ~ في كل نماذج السحابة، من المسؤول عن بيانات العميل؟
++ The customer ~ العميل
+- The provider ~ المزود
+- The ISP ~ مزود الإنترنت
+- The auditor ~ المدقق
+= البيانات والهويات مسؤوليتك دائمًا.
+Q1 Which storage type is BEST for a database needing low latency and high IOPS? ~ أي تخزين أفضل لقاعدة بيانات تحتاج تأخيرًا منخفضًا وIOPS عالية؟
++ Block storage ~ تخزين كتلي
+- Object storage ~ تخزين كائنات
+- Archive storage ~ أرشيف
+- Tape ~ أشرطة
+= يظهر كقرص مباشر للخادم.
+Q1 A batch job can be interrupted and resumed, and the budget is small. Which option is BEST? ~ مهمة يمكن إيقافها واستئنافها والميزانية صغيرة. ما أفضل خيار؟
++ Spot instances ~ نسخ فائضة رخيصة
+- Dedicated hosts ~ خادم مخصص
+- On-demand instances ~ حسب الطلب
+- Reserved instances ~ محجوزة
+= خصم كبير مقابل احتمال السحب.
+Q1 What allows a private subnet to reach the internet for updates while blocking inbound connections? ~ ما الذي يسمح لشبكة خاصة بالخروج للتحديثات ويمنع الاتصال الداخل؟
++ NAT gateway ~ بوابة NAT
+- Internet gateway only ~ بوابة الإنترنت فقط
+- VPC peering ~ ربط الشبكات
+- CDN ~ توصيل المحتوى
+= اتصال صادر فقط.
+Q1 An application must survive the failure of a single data center. What is the MINIMUM design? ~ تطبيق يجب أن يتحمل تعطل مركز بيانات واحد. ما أقل تصميم كافٍ؟
++ Multiple availability zones ~ عدة مناطق توافر
+- Multiple regions and providers ~ عدة مناطق ومزودين
+- A larger VM ~ آلة أكبر
+- RAID 5 ~ صفيف أقراص
+= التكرار بين المناطق الجغرافية أكثر مما يلزم.
+Q1 Compared with a VM, a container: ~ الحاوية مقارنة بالآلة الافتراضية:
++ Shares the host OS kernel ~ تتشارك نواة المضيف
+- Includes a full guest OS ~ فيها نظام كامل
+- Always has stronger isolation ~ عزلها أقوى دائمًا
+- Requires a Type 2 hypervisor ~ تحتاج Hypervisor من النوع 2
+= ولهذا هي أخف وأسرع.
+Q1 Services continue working when one component fails because messages wait in a queue. Which principle is this? ~ تستمر الخدمات عند تعطل جزء لأن الرسائل تنتظر في طابور. ما المبدأ؟
++ Loose coupling ~ ترابط ضعيف
+- Vertical scaling ~ توسع عمودي
+- Oversubscription ~ زيادة الحجز
+- Lock-in ~ الارتباط
+= الطابور يفصل المرسل عن المستقبل.
+Q1 Which bill item often surprises companies when data leaves the cloud? ~ أي بند يفاجئ الشركات عند خروج البيانات من السحابة؟
++ Egress charges ~ رسوم الخروج
+- Ingress charges ~ رسوم الدخول
+- CapEx ~ تكلفة رأسمالية
+- License audits ~ تدقيق التراخيص
+= الدخول مجاني غالبًا والخروج مدفوع.
+Q2 Which deployment strategy sends a small percentage of users to the new version first? ~ أي استراتيجية ترسل نسبة صغيرة من المستخدمين للنسخة الجديدة أولًا؟
++ Canary ~ الكناري
+- Blue-green ~ أزرق-أخضر
+- In-place ~ في المكان
+- Cold standby ~ احتياطي بارد
+= ثم تزيد النسبة مع المراقبة.
+Q2 Which strategy offers the fastest rollback by keeping two full environments? ~ أي استراتيجية تعطي أسرع رجوع بإبقاء بيئتين كاملتين؟
++ Blue-green ~ أزرق-أخضر
+- Rolling ~ بالتتابع
+- In-place ~ في المكان
+- Canary ~ الكناري
+= تحوّل الحركة إلى البيئة القديمة فورًا.
+Q2 Moving a VM to the cloud without changes is called: ~ نقل آلة افتراضية للسحابة دون تغيير يسمى:
++ Rehost ~ نقل كما هو
+- Refactor ~ إعادة بناء
+- Retire ~ إيقاف
+- Repurchase ~ استبدال
+= يسمى Lift and Shift.
+Q2 Running the same IaC template twice creates no duplicate resources. Which property is this? ~ تشغيل قالب IaC مرتين لا يكرر الموارد. ما الخاصية؟
++ Idempotency ~ ثبات النتيجة
+- Elasticity ~ مرونة
+- Multitenancy ~ تعدد المستأجرين
+- Latency ~ تأخير
+= تقارن الأداة الواقع بالمطلوب.
+Q2 An engineer manually changed a resource managed by IaC. What has occurred? ~ مهندس عدّل يدويًا موردًا يديره IaC. ماذا حدث؟
++ Configuration drift ~ انحراف الإعدادات
+- Cloud bursting ~ فيض للسحابة
+- Merge conflict ~ تعارض دمج
+- Throttling ~ إبطاء
+= أعد التغيير إلى الكود أو ألغِه.
+Q2 A bank keeps account data on-premises and runs its website in a public cloud. Which model is this? ~ بنك يبقي الحسابات عنده ويشغّل موقعه في سحابة عامة. أي نموذج؟
++ Hybrid ~ هجين
+- Community ~ مجتمعي
+- Public only ~ عام فقط
+- SaaS ~ برنامج كخدمة
+= خاص وعام مترابطان.
+Q2 Which format uses indentation to define structure and is common in configuration files? ~ أي صيغة تستخدم المسافات لتحديد البنية وتشيع في ملفات الإعداد؟
++ YAML ~ يامل
+- JSON ~ جيسون
+- CSV ~ جدول نصي
+- PNG ~ صورة
+= JSON تستخدم الأقواس.
+Q2 Users far from the server region complain of slowness. What should be considered first? ~ مستخدمون بعيدون عن منطقة الخادم يشتكون من البطء. ماذا تفكر فيه أولًا؟
++ Deploying in a closer region or using a CDN ~ منطقة أقرب أو CDN
+- Buying larger disks ~ أقراص أكبر
+- Disabling encryption ~ إيقاف التشفير
+- Archiving logs ~ أرشفة السجلات
+= المسافة سبب التأخير.
+Q3 Which observability signal shows the path of a single request across services? ~ أي إشارة رصد تعرض مسار طلب واحد عبر الخدمات؟
++ Trace ~ تتبّع
+- Metric ~ مقياس
+- Log ~ سجل
+- Tag ~ وسم
+= يبيّن زمن كل خدمة.
+Q3 Adding more servers behind a load balancer is an example of: ~ إضافة خوادم خلف موزع الحمل مثال على:
++ Horizontal scaling ~ توسع أفقي
+- Vertical scaling ~ توسع عمودي
+- Rightsizing ~ ضبط الحجم
+- Retention ~ احتفاظ
+= العمودي يكبّر الخادم نفسه.
+Q3 Traffic peaks every weekday at 8 a.m. Which scaling approach is BEST? ~ الذروة كل يوم عمل 8 صباحًا. ما أفضل توسع؟
++ Scheduled ~ مجدول
+- Manual ~ يدوي
+- None ~ دون توسع
+- Event-based on errors ~ عند الأخطاء
+= يجهز الموارد قبل الموعد.
+Q3 Which backup type gives the simplest restore using one backup set? ~ أي نسخ يعطي أبسط استرجاع بنسخة واحدة؟
++ Full ~ كامل
+- Incremental ~ تزايدي
+- Differential ~ تفاضلي
+- Journal ~ سجل تغييرات
+= لكنه الأكبر حجمًا.
+Q3 A restore should not overwrite current data until it is verified. Which method should be used? ~ يجب ألا يستبدل الاسترجاع البيانات الحالية قبل التحقق. أي طريقة؟
++ Parallel restore ~ استرجاع موازٍ
+- In-place restore ~ استرجاع في المكان
+- Deleting snapshots ~ حذف اللقطات
+- Cold boot ~ إقلاع بارد
+= استرجع لمكان جديد ثم قارن.
+Q3 A version changes from 2.3.1 to 3.0.0. What should be expected? ~ تغيّر الإصدار من 2.3.1 إلى 3.0.0. ماذا تتوقع؟
++ Possible breaking changes ~ تغييرات قد تكسر التوافق
+- Only a small bug fix ~ إصلاح صغير فقط
+- No changes ~ لا تغيير
+- A license expiry ~ انتهاء الترخيص
+= الرقم الأول يعني Major.
+Q3 The operations team ignores alerts because there are too many. What should be done? ~ فريق التشغيل يتجاهل التنبيهات لكثرتها. ما الحل؟
++ Tune thresholds and triage ~ ضبط الحدود وترتيب الأولويات
+- Disable monitoring ~ إيقاف المراقبة
+- Add more alerts ~ زيادة التنبيهات
+- Delete logs ~ حذف السجلات
+= التنبيه الجيد يتطلب إجراءً.
+Q4 An application on a VM must read from object storage. What is the MOST secure method? ~ تطبيق على آلة يحتاج القراءة من Object Storage. ما أأمن طريقة؟
++ Assign a role with least privilege ~ إسناد دور بأقل صلاحية
+- Embed an access key in code ~ مفتاح داخل الكود
+- Make the bucket public ~ جعل المخزن عامًا
+- Use the root account ~ استخدام حساب Root
+= الدور يعطي بيانات مؤقتة تتجدد.
+Q4 An access key was pushed to a public repository. What is the FIRST action? ~ رُفع مفتاح وصول لمستودع عام. ما أول إجراء؟
++ Revoke the key ~ إلغاء المفتاح
+- Delete the file ~ حذف الملف
+- Rename the repository ~ تغيير الاسم
+- Wait for alerts ~ انتظار التنبيهات
+= يبقى المفتاح في سجل Git حتى بعد الحذف.
+Q4 Unknown VMs run at 100% CPU and the bill has doubled. What is the MOST likely cause? ~ آلات مجهولة بمعالج 100% والفاتورة تضاعفت. ما الأرجح؟
++ Cryptojacking ~ تعدين خفي
+- Scheduled backups ~ نسخ مجدول
+- CDN caching ~ تخزين CDN
+- DNS failure ~ فشل DNS
+= مهاجم يعدّن على حسابك.
+Q4 Which tool continuously detects cloud misconfigurations? ~ أي أداة تكشف أخطاء إعداد السحابة باستمرار؟
++ CSPM ~ إدارة الوضع الأمني
+- CDN ~ توصيل المحتوى
+- NTP ~ الوقت
+- IPAM ~ إدارة العناوين
+= مثل مخزن أصبح عامًا.
+Q4 A law requires citizen data to remain in the country. Which concept applies? ~ قانون يلزم ببقاء بيانات المواطنين داخل البلد. أي مفهوم؟
++ Data sovereignty ~ سيادة البيانات
+- Data masking ~ إخفاء جزئي
+- Data egress ~ خروج البيانات
+- Deduplication ~ حذف المكرر
+= اختر Region مناسبة وامنع غيرها.
+Q4 SSH is open to the whole internet on 30 servers. What is the BEST fix? ~ منفذ SSH مفتوح لكل الإنترنت على 30 خادمًا. ما أفضل حل؟
++ Use a bastion host and restrict access ~ خادم دخول محصّن وتقييد الوصول
+- Rename the servers ~ تغيير الأسماء
+- Increase CPU ~ زيادة المعالج
+- Use Telnet ~ استخدام Telnet
+= مدخل واحد مراقب بدل ثلاثين.
+Q4 Which practice reduces risk in container images? ~ أي ممارسة تقلل خطر صور الحاويات؟
++ Scan images and run as non-root ~ فحص الصور والتشغيل دون root
+- Use the oldest image ~ أقدم صورة
+- Run privileged containers ~ حاويات بصلاحيات عالية
+- Store secrets in the image ~ أسرار داخل الصورة
+= واستخدم صورًا رسمية صغيرة.
+Q4 Which report provides independent assurance about a cloud provider's controls? ~ أي تقرير يعطي تأكيدًا مستقلًا عن ضوابط المزود؟
++ SOC 2 ~ تقرير SOC 2
+- CVE ~ رقم ثغرة
+- SLA ~ مستوى الخدمة
+- RPO ~ نقطة الاسترجاع
+= يعده مدقق خارجي.
+Q5 Two developers edited the same line in different branches. What happens during the merge? ~ عدّل مطوران السطر نفسه في فرعين. ماذا يحدث عند الدمج؟
++ A merge conflict ~ تعارض دمج
+- Automatic deletion ~ حذف تلقائي
+- A rollback ~ رجوع
+- A failover ~ انتقال للبديل
+= يختار الإنسان النسخة الصحيحة.
+Q5 Code is built and tested automatically after every commit. What is this called? ~ يُبنى الكود ويُختبر تلقائيًا بعد كل Commit. ما اسم ذلك؟
++ Continuous integration ~ تكامل مستمر
+- Cloud bursting ~ فيض للسحابة
+- Multitenancy ~ تعدد المستأجرين
+- Drift detection ~ كشف الانحراف
+= الخطوة الأولى في CI/CD.
+Q5 Which tool is designed to orchestrate containers at scale? ~ أي أداة صُممت لإدارة الحاويات على نطاق واسع؟
++ Kubernetes ~ كوبرنيتس
+- Grafana ~ لوحات مقاييس
+- Git ~ إدارة الكود
+- Ansible ~ ضبط الخوادم
+= تشغّل الحاويات وتصلحها وتوسعها.
+Q5 Which integration method keeps a two-way connection open for real-time messages? ~ أي طريقة تكامل تبقي اتصالًا في الاتجاهين للرسائل الفورية؟
++ WebSocket ~ اتصال مفتوح
+- SOAP ~ رسائل XML
+- REST polling ~ سؤال متكرر
+- FTP ~ نقل ملفات
+= مناسب للدردشة والألعاب.
+Q6 An automation script fails with HTTP 429 errors. What is the cause? ~ سكربت يفشل بأخطاء HTTP 429. ما السبب؟
++ API throttling ~ إبطاء الطلبات
+- Expired certificate ~ شهادة منتهية
+- Overlapping CIDR ~ تداخل العناوين
+- Full disk ~ قرص ممتلئ
+= أضف Backoff بين المحاولات.
+Q6 Two VPCs with the range 10.0.0.0/16 cannot be peered. Why? ~ شبكتان بالمدى 10.0.0.0/16 لا يمكن ربطهما. لماذا؟
++ Overlapping address ranges ~ تداخل مدى العناوين
+- Missing DNS zone ~ منطقة DNS ناقصة
+- Wrong storage tier ~ طبقة تخزين خاطئة
+- Low IOPS ~ قرص بطيء
+= خطط المدى قبل إنشاء الشبكات.
+Q6 A new VM cannot be created because the account limit was reached. What should be done? ~ تعذر إنشاء آلة لأن الحساب بلغ الحد. ماذا تفعل؟
++ Request a quota increase ~ طلب رفع الحد
+- Restart the router ~ إعادة تشغيل الراوتر
+- Change the DNS record ~ تغيير DNS
+- Disable MFA ~ تعطيل MFA
+= أو احذف الموارد غير المستخدمة.
+Q6 A load balancer returns 503 errors. What should be checked first? ~ موزع الحمل يعيد أخطاء 503. ماذا تفحص أولًا؟
++ Backend health checks ~ فحوص صحة الخوادم الخلفية
+- User passwords ~ كلمات المرور
+- Archive storage ~ الأرشيف
+- Git history ~ سجل Git
+= الأرجح أنه لا خادم سليم خلفه.
+Q6 Inbound HTTPS is allowed in a stateless network ACL, but clients get no response. What is missing? ~ سُمح بدخول HTTPS في Network ACL من نوع Stateless لكن لا رد يصل. ما الناقص؟
++ An outbound rule for ephemeral ports ~ قاعدة خروج للمنافذ المؤقتة
+- A larger VM ~ آلة أكبر
+- A reserved instance ~ نسخة محجوزة
+- A new region ~ منطقة جديدة
+= Stateless لا يتذكر الاتصال، فاكتب الاتجاهين.
+Q6 A legacy client fails after TLS 1.0 was disabled. What is the BEST solution? ~ عميل قديم توقف بعد تعطيل TLS 1.0. ما أفضل حل؟
++ Upgrade the client to support TLS 1.2 or later ~ ترقية العميل لدعم TLS 1.2 أو أحدث
+- Re-enable TLS 1.0 for everyone ~ إعادة TLS 1.0 للجميع
+- Use HTTP ~ استخدام HTTP
+- Remove the certificate ~ حذف الشهادة
+= لا تُضعف أمن الجميع لأجل جهاز واحد.
+Q1 Which storage tier is cheapest for data kept seven years and rarely read? ~ أي طبقة أرخص لبيانات تُحفظ سبع سنوات ونادرًا ما تُقرأ؟
++ Archive ~ أرشيف
+- Hot ~ ساخنة
+- Warm ~ دافئة
+- Cache ~ ذاكرة مؤقتة
+= مقابل وقت استرجاع أطول.
+Q1 Which load balancer type can route by URL path? ~ أي موزع حمل يوجّه حسب مسار الرابط؟
++ Application (Layer 7) ~ تطبيقات، الطبقة 7
+- Network (Layer 4) ~ شبكة، الطبقة 4
+- DNS only ~ DNS فقط
+- NAT gateway ~ بوابة NAT
+= يقرأ محتوى طلب HTTP.
+Q1 A steady workload will run for three years. Which pricing model is the most economical? ~ حمل ثابت سيعمل ثلاث سنوات. أي نموذج تسعير أوفر؟
++ Reserved ~ محجوز
+- On-demand ~ حسب الطلب
+- Spot ~ فائض
+- Free tier ~ مجاني
+= الالتزام يعطي خصمًا كبيرًا دون خطر السحب.
+Q1 A factory needs a machine to stop within milliseconds of a fault. Where should processing occur? ~ مصنع يحتاج إيقاف آلة خلال أجزاء من الثانية. أين تتم المعالجة؟
++ At the edge ~ عند الطرف
+- In a distant region ~ في منطقة بعيدة
+- In archive storage ~ في الأرشيف
+- On a user's laptop ~ على حاسوب مستخدم
+= لا وقت للذهاب إلى السحابة والعودة.
+Q1 Reporting queries slow down the production database. What is the simplest improvement? ~ استعلامات التقارير تبطئ قاعدة الإنتاج. ما أبسط تحسين؟
++ Add a read replica ~ نسخة للقراءة
+- Move to tape ~ الانتقال للأشرطة
+- Remove indexes ~ حذف الفهارس
+- Disable backups ~ إيقاف النسخ
+= وجّه القراءة إلى النسخة.
+Q2 Servers are updated one after another behind a load balancer. Which strategy is this? ~ خوادم تُحدّث واحدًا بعد الآخر خلف موزع الحمل. أي استراتيجية؟
++ Rolling ~ بالتتابع
+- Blue-green ~ أزرق-أخضر
+- Canary ~ الكناري
+- Big bang ~ دفعة واحدة
+= لا تحتاج بيئة ثانية كاملة.
+Q2 A 200 TB dataset must move over a 100 Mbps link within two weeks. What is the BEST method? ~ بيانات 200 تيرابايت يجب نقلها خلال أسبوعين وخطك 100 Mbps. ما أفضل طريقة؟
++ A physical transfer appliance ~ جهاز نقل فيزيائي
+- FTP over the same link ~ FTP على الخط نفسه
+- Email attachments ~ مرفقات البريد
+- A longer VPN timeout ~ مهلة VPN أطول
+= الخط يحتاج نحو ستة أشهر.
+Q2 A company replaces its self-hosted CRM with a subscription product. Which migration type is this? ~ شركة استبدلت نظام CRM الخاص باشتراك جاهز. أي نوع هجرة؟
++ Repurchase ~ استبدال بشراء
+- Rehost ~ نقل كما هو
+- Replatform ~ تعديل بسيط
+- Retain ~ إبقاء
+= الانتقال إلى SaaS.
+Q3 Scaling keeps adding and removing servers every minute. What should be adjusted? ~ التوسع يضيف ويحذف خوادم كل دقيقة. ماذا تضبط؟
++ The cooldown period ~ فترة التهدئة
+- The DNS TTL ~ مدة DNS
+- The backup retention ~ مدة حفظ النسخ
+- The Git branch ~ فرع Git
+= فترة انتظار بين التوسعات تمنع التأرجح.
+Q3 Which policy automatically moves old objects to cheaper storage? ~ أي سياسة تنقل الملفات القديمة تلقائيًا لتخزين أرخص؟
++ Lifecycle policy ~ سياسة دورة الحياة
+- Password policy ~ سياسة كلمات المرور
+- Routing policy ~ سياسة التوجيه
+- Scaling policy ~ سياسة التوسع
+= حسب عمر الملف.
+Q3 Servers are replaced with new ones instead of being patched. What is this approach called? ~ تُستبدل الخوادم بجديدة بدل تحديثها. ما اسم هذا الأسلوب؟
++ Immutable infrastructure ~ بنية غير قابلة للتعديل
+- Vertical scaling ~ توسع عمودي
+- Cold standby ~ احتياطي بارد
+- Shadow IT ~ تقنية الظل
+= تمنع انحراف الإعدادات.
+Q3 Which backup copies only data changed since the last backup of any type? ~ أي نسخ ينسخ ما تغير منذ آخر نسخة من أي نوع؟
++ Incremental ~ تزايدي
+- Differential ~ تفاضلي
+- Full ~ كامل
+- Clone ~ استنساخ
+= الأسرع في الأخذ والأطول في الاسترجاع.
+Q3 CPU reached 95% for ten minutes. Which signal reported this? ~ بلغ المعالج 95% لعشر دقائق. أي إشارة أبلغت بذلك؟
++ Metric ~ مقياس
+- Trace ~ تتبّع
+- Commit ~ لقطة كود
+- Artifact ~ ناتج بناء
+= المقاييس أرقام مع الوقت.
+Q3 A deleted resource still has a DNS record pointing to it. What is the risk? ~ مورد محذوف ما زال سجل DNS يشير إليه. ما الخطر؟
++ Subdomain takeover ~ الاستيلاء على النطاق الفرعي
+- Overlapping CIDR ~ تداخل العناوين
+- Cooldown failure ~ فشل التهدئة
+- Vendor lock-in ~ الارتباط بمزود
+= احذف السجلات ضمن إخراج المورد من الخدمة.
+Q4 Which practice protects the cloud root account? ~ أي ممارسة تحمي حساب Root في السحابة؟
++ Enable MFA and avoid daily use ~ تفعيل MFA وعدم استخدامه يوميًا
+- Share it with the team ~ مشاركته مع الفريق
+- Embed its key in scripts ~ وضع مفتاحه في السكربت
+- Use a short password ~ كلمة قصيرة
+= استخدم حسابات محددة الصلاحيات للعمل.
+Q4 Which log identifies who deleted a cloud database? ~ أي سجل يبيّن من حذف قاعدة البيانات؟
++ Audit log ~ سجل التدقيق
+- CDN log ~ سجل CDN
+- Build log ~ سجل البناء
+- Boot log ~ سجل الإقلاع
+= يسجل الهوية والوقت والعملية.
+Q4 An attacker tricks a web app into requesting the VM metadata service. Which attack is this? ~ مهاجم يخدع تطبيق ويب ليطلب خدمة Metadata. ما الهجوم؟
++ SSRF ~ تزوير طلب من الخادم
+- XSS ~ حقن سكربت
+- Smishing ~ تصيد نصي
+- Tailgating ~ الدخول خلف موظف
+= قد يسرق مفاتيح الخادم المؤقتة.
+Q4 Where should an application store its database password? ~ أين يحفظ التطبيق كلمة مرور قاعدة البيانات؟
++ A secrets manager ~ خزنة الأسرار
+- The source code ~ الكود
+- A public wiki ~ موسوعة عامة
+- The container image ~ صورة الحاوية
+= مع تدوير تلقائي وصلاحيات محددة.
+Q5 Which step usually follows a successful build in a pipeline? ~ ما الخطوة المعتادة بعد نجاح البناء في خط الإنتاج؟
++ Automated testing ~ اختبار آلي
+- Production deployment without tests ~ نشر دون اختبار
+- Deleting the repository ~ حذف المستودع
+- Manual server setup ~ إعداد يدوي
+= الاختبار قبل أي نشر.
+Q5 What is a container image stored in a registry after a build called? ~ ماذا تسمى صورة الحاوية المحفوظة في المستودع بعد البناء؟
++ An artifact ~ ناتج البناء
+- A branch ~ فرع
+- A metric ~ مقياس
+- A subnet ~ شبكة فرعية
+= الناتج الجاهز للنشر.
+Q5 Which tool configures existing servers without an agent, using SSH and YAML? ~ أي أداة تضبط الخوادم دون Agent عبر SSH وYAML؟
++ Ansible ~ أنسيبل
+- Kubernetes ~ كوبرنيتس
+- Grafana ~ جرافانا
+- Docker ~ دوكر
+= Playbooks مكتوبة بصيغة YAML.
+Q6 A server in a private subnet cannot download updates. What should be checked first? ~ خادم في شبكة خاصة لا ينزّل التحديثات. ماذا تفحص أولًا؟
++ The route to the NAT gateway ~ الطريق إلى بوابة NAT
+- The MX record ~ سجل MX
+- The storage tier ~ طبقة التخزين
+- The Git branch ~ فرع Git
+= الشبكة الخاصة لا تخرج دون هذا الطريق.
+Q6 The browser shows a certificate name mismatch. What is the MOST likely cause? ~ المتصفح يعرض عدم تطابق اسم الشهادة. ما السبب الأرجح؟
++ The hostname is not listed in the certificate ~ الاسم غير مذكور في الشهادة
+- The server is out of memory ~ ذاكرة الخادم ممتلئة
+- The subnet is full ~ الشبكة ممتلئة
+- The API is throttled ~ الواجهة مبطأة
+= أضف الاسم إلى SAN أو استخدم Wildcard مناسبة.
+Q6 A container restarts repeatedly. What should be checked FIRST? ~ حاوية تعيد التشغيل مرارًا. ماذا تفحص أولًا؟
++ The container logs ~ سجلات الحاوية
+- The invoice ~ الفاتورة
+- The CDN cache ~ ذاكرة CDN
+- The VPN client ~ برنامج VPN
+= السجل يبيّن خطأ الإعداد أو نفاد الذاكرة.
+Q6 A user authenticates successfully but receives HTTP 403. What is the problem? ~ مستخدم دخل بنجاح لكنه يستقبل HTTP 403. ما المشكلة؟
++ Missing authorization ~ صلاحية ناقصة
+- Wrong password ~ كلمة مرور خاطئة
+- Server not found ~ خادم غير موجود
+- DNS timeout ~ انتهاء مهلة DNS
+= الهوية صحيحة لكن الصلاحية غير ممنوحة.

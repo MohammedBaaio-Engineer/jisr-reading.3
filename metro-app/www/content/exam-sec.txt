@@ -1,0 +1,420 @@
+Q1 Which control type is a security camera that records activity? ~ كاميرا مراقبة تسجل النشاط، ما نوع هذا الضابط؟
++ Detective ~ كاشف
+- Preventive ~ مانع
+- Corrective ~ مصحح
+- Directive ~ موجّه
+= تسجل وتكشف ولا تمنع بنفسها. فئتها Physical.
+Q1 Alice wants to send Bob a confidential message using asymmetric encryption. Which key should she use? ~ تريد Alice إرسال رسالة سرية إلى Bob بتشفير غير متماثل. أي مفتاح تستخدم؟
++ Bob's public key ~ المفتاح العام لـ Bob
+- Bob's private key ~ المفتاح الخاص لـ Bob
+- Alice's public key ~ المفتاح العام لـ Alice
+- Alice's private key ~ المفتاح الخاص لـ Alice
+= وحده Bob يملك المفتاح الخاص لفكها.
+Q1 What does a digital signature provide that encryption alone does not? ~ ماذا يوفر التوقيع الرقمي ولا يوفره التشفير وحده؟
++ Non-repudiation ~ عدم الإنكار
+- Confidentiality ~ السرية
+- Availability ~ التوافر
+- Obfuscation ~ التعتيم
+= لأن المفتاح الخاص لا يملكه غير الموقّع.
+Q1 Which technique defeats precomputed rainbow tables? ~ أي تقنية تبطل جداول Rainbow الجاهزة؟
++ Salting ~ الملح
+- Steganography ~ الإخفاء
+- Tokenization ~ الترميز البديل
+- Key escrow ~ إيداع المفتاح
+= الملح العشوائي يجعل كل ناتج فريدًا.
+Q1 In a Zero Trust model, which component makes the access decision? ~ في نموذج Zero Trust، أي مكون يتخذ قرار الوصول؟
++ Policy engine ~ محرك السياسات
+- Policy enforcement point ~ نقطة التنفيذ
+- Jump server ~ خادم وسيط
+- Honeypot ~ الفخ
+= نقطة التنفيذ تطبق القرار ولا تتخذه.
+Q1 A change caused an outage. Which item should be used to restore service? ~ تغيير سبب انقطاعًا. ماذا تستخدم لإعادة الخدمة؟
++ Backout plan ~ خطة التراجع
+- Impact analysis ~ تحليل الأثر
+- Maintenance window ~ وقت الصيانة
+- Stakeholder list ~ قائمة المعنيين
+= تُكتب قبل التنفيذ لهذه اللحظة.
+Q1 Which device stores and protects cryptographic keys for an entire data center? ~ أي جهاز يحفظ مفاتيح التشفير لمركز بيانات كامل؟
++ HSM ~ وحدة الأمان
+- TPM ~ شريحة الحاسوب
+- UTM ~ جهاز شامل
+- SIEM ~ تجميع السجلات
+= TPM لحاسوب واحد.
+Q2 Files on several servers are encrypted and a ransom note appears. What type of malware is this? ~ ملفات على عدة خوادم شُفّرت وظهرت رسالة فدية. ما نوع البرمجية؟
++ Ransomware ~ برنامج فدية
+- Spyware ~ برنامج تجسس
+- Logic bomb ~ قنبلة منطقية
+- Rootkit ~ متخفٍ
+= اعزل الأنظمة أولًا، ثم استرجع من نسخ معزولة.
+Q2 Logs show one failed login attempt for each of 300 accounts from one IP address. Which attack is this? ~ السجلات تبيّن محاولة فاشلة واحدة لكل حساب من 300 حساب من عنوان واحد. ما الهجوم؟
++ Password spraying ~ رش كلمات المرور
+- Brute force on one account ~ تخمين على حساب واحد
+- Pass the hash ~ تمرير التجزئة
+- Replay attack ~ إعادة الإرسال
+= تجنّب المهاجم حد الإقفال.
+Q2 A user receives a text message with a link to pay a delivery fee. Which attack is this? ~ وصلت مستخدمًا رسالة نصية برابط لدفع رسوم توصيل. ما الهجوم؟
++ Smishing ~ تصيد نصي
+- Vishing ~ تصيد صوتي
+- Whaling ~ تصيد المديرين
+- Watering hole ~ تلغيم موقع
+= كلمة مكونة من SMS وPhishing.
+Q2 Hidden text in a web page tells an AI assistant to send the user's emails elsewhere. What is this? ~ نص مخفي في صفحة يأمر مساعدًا ذكيًا بإرسال بريد المستخدم لجهة أخرى. ما هذا؟
++ Prompt injection ~ حقن التعليمات
+- Data poisoning ~ تسميم البيانات
+- Model theft ~ سرقة النموذج
+- SQL injection ~ حقن SQL
+= التعليمات الخبيثة جاءت ضمن البيانات.
+Q2 The string ' OR '1'='1 appears in a login form. Which vulnerability is being tested? ~ النص ' OR '1'='1 ظهر في نموذج الدخول. أي ثغرة تُختبر؟
++ SQL injection ~ حقن SQL
+- Cross-site scripting ~ حقن سكربت
+- Directory traversal ~ الخروج من المجلد
+- Buffer overflow ~ تجاوز المخزن
+= شرط صحيح دائمًا لتجاوز كلمة المرور.
+Q2 Which actor is MOST likely to have large funding and long-term espionage goals? ~ أي فاعل أرجح أن يملك تمويلًا كبيرًا وهدف تجسس طويل؟
++ Nation-state ~ دولة
+- Unskilled attacker ~ مهاجم مبتدئ
+- Hacktivist ~ ناشط
+- Shadow IT ~ تقنية الظل
+= وغالبًا يعمل كـ APT.
+Q2 A vendor's legitimate software update contains malicious code. Which attack is this? ~ تحديث رسمي من مورّد يحوي كودًا خبيثًا. ما الهجوم؟
++ Supply chain ~ سلسلة التوريد
+- On-path ~ الوسيط
+- Typosquatting ~ نطاق شبيه
+- Bluejacking ~ رسائل Bluetooth
+= اختُرق المورّد نفسه.
+Q2 An attacker changes the training data so a model learns wrong results. What is this called? ~ مهاجم يغير بيانات التدريب ليتعلم النموذج نتائج خاطئة. ما اسمه؟
++ Data poisoning ~ تسميم البيانات
+- Jailbreaking ~ كسر الضوابط
+- Hallucination ~ هلوسة
+- Masking ~ إخفاء جزئي
+= الهجوم على مرحلة التعلم لا الاستخدام.
+Q2 A vulnerability is exploited before the vendor has a patch. What is it called? ~ ثغرة تُستغل قبل أن يصدر المورّد إصلاحًا. ما اسمها؟
++ Zero-day ~ يوم الصفر
+- Legacy ~ قديمة
+- False positive ~ إنذار كاذب
+- Race condition ~ تسابق
+= الدفاع بالطبقات ومراقبة السلوك.
+Q2 A CVSS score of 9.8 is classified as: ~ درجة CVSS تساوي 9.8 تصنف:
++ Critical ~ حرجة
+- High ~ عالية
+- Medium ~ متوسطة
+- Low ~ منخفضة
+= من 9.0 إلى 10.
+Q3 Which appliance is BEST suited to block SQL injection against a web application? ~ أي جهاز أنسب لمنع SQL Injection عن تطبيق ويب؟
++ WAF ~ جدار تطبيقات الويب
+- Load balancer ~ موزع الحمل
+- Jump server ~ خادم وسيط
+- NAC ~ تحكم بالدخول
+= يفهم محتوى HTTP.
+Q3 In an IaaS model, who patches the guest operating system? ~ في IaaS من يحدّث نظام التشغيل داخل الآلة؟
++ The customer ~ العميل
+- The cloud provider ~ المزود
+- The ISP ~ مزود الإنترنت
+- The hardware vendor ~ صانع العتاد
+= المزود مسؤول عن العتاد والمضيف.
+Q3 Which backup type copies all changes since the last FULL backup? ~ أي نسخ احتياطي ينسخ كل ما تغير منذ آخر نسخة كاملة؟
++ Differential ~ تفاضلي
+- Incremental ~ تزايدي
+- Snapshot ~ لقطة
+- Replication ~ نسخ مستمر
+= التزايدي ينسخ ما تغير منذ آخر نسخة من أي نوع.
+Q3 A device that controls a dangerous machine cannot be patched. What is the BEST protection? ~ جهاز يتحكم بآلة خطرة ولا يمكن تحديثه. ما أفضل حماية؟
++ Network segmentation ~ تقسيم الشبكة
+- Public internet access ~ فتحه للإنترنت
+- Password sharing ~ مشاركة كلمة المرور
+- Disabling logs ~ إيقاف السجلات
+= ضابط تعويضي (Compensating).
+Q3 Which method replaces a credit card number with a random reference value? ~ أي طريقة تستبدل رقم البطاقة بقيمة مرجعية عشوائية؟
++ Tokenization ~ ترميز بديل
+- Hashing ~ تجزئة
+- Steganography ~ إخفاء
+- Compression ~ ضغط
+= الأصل محفوظ في خزنة منفصلة.
+Q3 A security device must stop all traffic if it fails. Which mode is this? ~ جهاز أمني يجب أن يوقف كل الحركة إن تعطل. ما هذا الوضع؟
++ Fail-closed ~ يغلق عند العطل
+- Fail-open ~ يفتح عند العطل
+- Tap mode ~ وضع المراقبة
+- Active-active ~ نشط-نشط
+= نختاره حين يتقدم الأمن على التوافر.
+Q3 Which site type can take over operations within minutes? ~ أي موقع بديل يتولى العمل خلال دقائق؟
++ Hot site ~ موقع ساخن
+- Warm site ~ موقع دافئ
+- Cold site ~ موقع بارد
+- Offline archive ~ أرشيف
+= نسخة كاملة متزامنة، وهو الأغلى.
+Q4 Malware is found on one workstation. What should the analyst do FIRST? ~ اكتُشفت برمجية خبيثة على جهاز واحد. ما أول إجراء؟
++ Isolate the workstation ~ عزل الجهاز
+- Reimage the workstation ~ إعادة تثبيته
+- Write the final report ~ كتابة التقرير
+- Notify the press ~ إبلاغ الصحافة
+= الاحتواء قبل الاستئصال.
+Q4 Which technology correlates logs from many sources to detect attacks? ~ أي تقنية تربط سجلات من مصادر كثيرة لاكتشاف الهجمات؟
++ SIEM ~ تجميع وربط السجلات
+- MDM ~ إدارة الهواتف
+- PKI ~ بنية المفاتيح
+- DLP ~ منع التسرب
+= الربط يكشف ما لا يظهر في سجل واحد.
+Q4 Which email record tells receivers what to do when SPF and DKIM checks fail? ~ أي سجل يخبر المستقبلين ماذا يفعلون عند فشل SPF وDKIM؟
++ DMARC ~ سياسة البريد
+- MX ~ سجل البريد
+- CNAME ~ اسم بديل
+- SOA ~ سجل البداية
+= الخيارات none وquarantine وreject.
+Q4 Which authentication method is MOST resistant to phishing? ~ أي طريقة مصادقة أكثر مقاومة للتصيد؟
++ FIDO2 passkey ~ مفتاح مرور FIDO2
+- SMS code ~ رمز نصي
+- Email code ~ رمز بريد
+- Security question ~ سؤال سري
+= مرتبط بالنطاق الحقيقي فلا يعمل في موقع مزيف.
+Q4 An application needs limited access to a user's calendar without the password. Which standard fits? ~ تطبيق يحتاج وصولًا محدودًا لتقويم المستخدم دون كلمة مروره. أي معيار؟
++ OAuth ~ تفويض مفتوح
+- RADIUS ~ تحقق الشبكات
+- Kerberos ~ تذاكر
+- LDAP ~ الدليل
+= OAuth للتفويض، وOpenID Connect للهوية.
+Q4 Permissions are assigned according to job function. Which model is this? ~ تُمنح الصلاحيات حسب الوظيفة. أي نموذج؟
++ RBAC ~ حسب الدور
+- DAC ~ حسب المالك
+- MAC ~ إلزامي
+- ABAC ~ حسب الصفات
+= تغيّر الوظيفة يعني تغيّر الدور.
+Q4 Which should be collected first during a live forensic acquisition? ~ ماذا يُجمع أولًا في تحقيق رقمي على جهاز يعمل؟
++ RAM contents ~ محتوى الذاكرة
+- Hard drive image ~ صورة القرص
+- Backup tapes ~ أشرطة النسخ
+- Printed documents ~ وثائق مطبوعة
+= الأسرع زوالًا أولًا.
+Q4 A scanner reports a vulnerability that does not actually exist. What is this? ~ أداة فحص أبلغت عن ثغرة غير موجودة. ما هذا؟
++ False positive ~ إنذار كاذب
+- False negative ~ خطر لم يُكتشف
+- True positive ~ إنذار صحيح
+- Zero-day ~ ثغرة جديدة
+= تحقق يدويًا قبل الإصلاح.
+Q4 A lost company phone contains email data. Which action should be taken through MDM? ~ هاتف شركة ضائع فيه بريد. أي إجراء عبر MDM؟
++ Remote wipe ~ مسح عن بعد
+- Site survey ~ مسح الموقع
+- Port mirroring ~ نسخ المنفذ
+- Key stretching ~ تمديد المفتاح
+= ثم ألغِ الجلسات وغيّر كلمات المرور.
+Q4 Which tool automatically runs playbooks to respond to alerts? ~ أي أداة تشغّل خطوات استجابة جاهزة تلقائيًا؟
++ SOAR ~ استجابة آلية
+- NetFlow ~ ملخص الحركة
+- CRL ~ الشهادات الملغاة
+- TPM ~ شريحة
+= تختصر دقائق إلى ثوانٍ.
+Q4 Only approved programs are permitted to run on servers. What is this called? ~ لا يعمل على الخوادم إلا البرامج المعتمدة. ما اسم ذلك؟
++ Application allow list ~ قائمة سماح للتطبيقات
+- Deny list ~ قائمة منع
+- Sandboxing ~ تشغيل معزول
+- Fuzzing ~ إدخالات عشوائية
+= المنع أصل والسماح استثناء.
+Q5 An asset is worth $80,000, the exposure factor is 50%, and the ARO is 0.5. What is the ALE? ~ أصل قيمته 80,000 دولار، وEF يساوي 50%، وARO يساوي 0.5. كم ALE؟
++ $20,000 ~ 20,000
+- $40,000 ~ 40,000
+- $80,000 ~ 80,000
+- $10,000 ~ 10,000
+= SLE = 40,000، ثم × 0.5 = 20,000.
+Q5 Buying cyber insurance is an example of which risk response? ~ شراء تأمين سيبراني مثال على أي استجابة؟
++ Transfer ~ نقل
+- Avoid ~ تجنب
+- Accept ~ قبول
+- Mitigate ~ تقليل
+= الأثر المالي ينتقل للشركة المؤمِّنة.
+Q5 Which document defines measurable uptime commitments from a provider? ~ أي وثيقة تحدد التزامات توافر قابلة للقياس؟
++ SLA ~ مستوى الخدمة
+- NDA ~ السرية
+- MOU ~ التفاهم
+- SOW ~ وصف العمل
+= مع تعويض عند الإخلال.
+Q5 Which standard applies to organizations that process payment cards? ~ أي معيار يخص من يعالج بطاقات الدفع؟
++ PCI DSS ~ معيار البطاقات
+- HIPAA ~ الصحة
+- GDPR ~ الخصوصية الأوروبية
+- SOX ~ التقارير المالية
+= تفرضه شركات البطاقات.
+Q5 A penetration tester receives full network diagrams and credentials. Which type of test is this? ~ مختبر اختراق استلم المخططات وبيانات الدخول كاملة. ما نوع الاختبار؟
++ Known environment ~ بيئة معروفة
+- Unknown environment ~ بيئة مجهولة
+- Passive reconnaissance ~ استطلاع سلبي
+- Tabletop ~ نقاش
+= كان يسمى White Box.
+Q5 Which document gives recommended but non-mandatory advice? ~ أي وثيقة تقدم نصائح غير ملزمة؟
++ Guideline ~ إرشاد
+- Policy ~ سياسة
+- Standard ~ معيار
+- Procedure ~ إجراء
+= البقية ملزمة.
+Q1 Which control compensates for a server that cannot be patched? ~ أي ضابط يعوّض خادمًا لا يمكن تحديثه؟
++ Isolating it on a restricted segment ~ عزله في شبكة مقيدة
+- Posting a warning sign ~ وضع لافتة
+- Writing a policy only ~ كتابة سياسة فقط
+- Ignoring the risk ~ تجاهل الخطر
+= هذا ضابط Compensating.
+Q1 Which encryption type is BEST for encrypting a large disk quickly? ~ أي تشفير أفضل لقرص كبير بسرعة؟
++ Symmetric (AES) ~ متماثل
+- Asymmetric (RSA) ~ غير متماثل
+- Hashing (SHA-256) ~ تجزئة
+- Steganography ~ إخفاء
+= مفتاح واحد وأداء عالٍ.
+Q1 A browser checks one certificate's status in real time. Which protocol is used? ~ متصفح يتحقق من حالة شهادة واحدة فورًا. أي بروتوكول؟
++ OCSP ~ حالة الشهادة
+- CRL download ~ تنزيل القائمة
+- CSR ~ طلب شهادة
+- SMTP ~ البريد
+= القائمة CRL كاملة وأبطأ.
+Q1 Which physical control prevents vehicles from hitting a building entrance? ~ أي ضابط فيزيائي يمنع السيارات من الاصطدام بالمدخل؟
++ Bollards ~ أعمدة
+- Badge readers ~ قارئ البطاقات
+- CCTV ~ كاميرات
+- Vestibule ~ مدخل مزدوج
+= أعمدة ثابتة من الخرسانة أو الحديد.
+Q2 A program spreads across the network without any user action. What is it? ~ برنامج ينتشر عبر الشبكة دون أي فعل من المستخدم. ما هو؟
++ Worm ~ دودة
+- Virus ~ فيروس
+- Trojan ~ حصان طروادة
+- Bloatware ~ برامج زائدة
+= الفيروس يحتاج من يشغّله.
+Q2 Credentials leaked from a gaming site are tried on a banking site. Which attack is this? ~ كلمات مسربة من موقع ألعاب تُجرب في موقع بنك. ما الهجوم؟
++ Credential stuffing ~ حشو بيانات الدخول
+- Password spraying ~ رش كلمات المرور
+- Shoulder surfing ~ النظر من الكتف
+- Downgrade ~ إجبار على نسخة أضعف
+= لا تكرر كلمة المرور بين المواقع.
+Q2 The request GET /file?name=../../../etc/shadow appears in logs. Which attack is this? ~ ظهر في السجل GET /file?name=../../../etc/shadow. ما الهجوم؟
++ Directory traversal ~ الخروج من المجلد
+- XSS ~ حقن سكربت
+- CSRF ~ تزوير الطلبات
+- DDoS ~ حجب الخدمة
+= ../ تعني الصعود للمجلد الأعلى.
+Q2 An employee receives a video call that looks like the CFO asking for a transfer. Which threat is this? ~ موظف استلم مكالمة فيديو تبدو من المدير المالي تطلب حوالة. ما التهديد؟
++ Deepfake ~ تزييف عميق
+- Rootkit ~ متخفٍ
+- Worm ~ دودة
+- Race condition ~ تسابق
+= تحقق من الطلب بقناة ثانية.
+Q2 A script stored in a comment runs in other visitors' browsers. Which vulnerability is this? ~ سكربت محفوظ في تعليق يعمل في متصفحات الزوار. ما الثغرة؟
++ Stored XSS ~ حقن سكربت مخزن
+- SQL injection ~ حقن SQL
+- SSRF ~ تزوير من الخادم
+- VM escape ~ هروب الآلة
+= المخزن Stored أخطر لأنه يصيب كل زائر.
+Q2 A system checks a file, then uses it, and an attacker swaps the file in between. What is this? ~ نظام يفحص ملفًا ثم يستخدمه، ومهاجم يبدله بينهما. ما هذا؟
++ Race condition (TOC/TOU) ~ حالة تسابق
+- Buffer overflow ~ تجاوز المخزن
+- Collision ~ تصادم
+- Pretexting ~ قصة ملفقة
+= الثغرة في الفاصل بين الفحص والاستخدام.
+Q3 Which backup cannot be changed or deleted even by an administrator during retention? ~ أي نسخة لا يستطيع حتى المدير تغييرها خلال مدة الحفظ؟
++ Immutable backup ~ نسخة غير قابلة للتعديل
+- Differential backup ~ نسخة تفاضلية
+- RAID 1 mirror ~ مرآة أقراص
+- Local snapshot ~ لقطة محلية
+= أفضل دفاع ضد الفدية.
+Q3 Which solution gives remote users access to one application instead of the whole network? ~ أي حل يعطي المستخدم البعيد تطبيقًا واحدًا بدل الشبكة كلها؟
++ ZTNA ~ وصول بانعدام الثقة
+- Full-tunnel VPN ~ نفق كامل
+- Port forwarding ~ تحويل المنافذ
+- NAT ~ ترجمة العناوين
+= مبدأ Zero Trust في الوصول عن بعد.
+Q3 Which system stops an employee from emailing a file of customer card numbers? ~ أي نظام يمنع موظفًا من إرسال ملف أرقام بطاقات؟
++ DLP ~ منع التسرب
+- FIM ~ سلامة الملفات
+- NTP ~ الوقت
+- OCSP ~ حالة الشهادة
+= يفحص محتوى ما يخرج.
+Q3 Data stored in a country is subject to that country's laws. Which concept is this? ~ البيانات المخزنة في بلد تخضع لقوانينه. ما المفهوم؟
++ Data sovereignty ~ سيادة البيانات
+- Data masking ~ إخفاء جزئي
+- Data poisoning ~ تسميم
+- Data dispersion ~ توزيع
+= مهم عند اختيار منطقة السحابة.
+Q3 Which architecture has very old systems where downtime may endanger people? ~ أي بنية فيها أنظمة قديمة جدًا قد يعرّض توقفها الناس للخطر؟
++ ICS/SCADA ~ أنظمة صناعية
+- SaaS ~ برنامج كخدمة
+- Containers ~ حاويات
+- Serverless ~ دون خوادم
+= العزل أولًا بدل التحديث المتكرر.
+Q3 Which exercise actually moves operations to the alternate site? ~ أي تمرين ينقل العمل فعلًا إلى الموقع البديل؟
++ Failover test ~ اختبار الانتقال
+- Tabletop exercise ~ نقاش
+- Policy review ~ مراجعة سياسة
+- Gap analysis ~ تحليل الفجوة
+= الأقوى دليلًا والأعلى أثرًا.
+Q4 Which step comes directly after containment? ~ أي خطوة تأتي مباشرة بعد الاحتواء؟
++ Eradication ~ الاستئصال
+- Detection ~ الكشف
+- Preparation ~ التحضير
+- Lessons learned ~ الدروس المستفادة
+= أزل السبب ثم استرجع الأنظمة.
+Q4 Administrators get elevated rights only for one hour when needed. What is this called? ~ يحصل المدراء على صلاحيات عليا لساعة عند الحاجة فقط. ما اسم ذلك؟
++ Just-in-time access ~ صلاحية مؤقتة
+- Federation ~ ثقة بين مؤسسات
+- Single sign-on ~ دخول موحد
+- Geofencing ~ سياج جغرافي
+= تقلل وقت تعرض الحساب للخطر.
+Q4 Which record proves who handled evidence and when? ~ أي سجل يثبت من تعامل مع الدليل ومتى؟
++ Chain of custody ~ سلسلة الحيازة
+- Legal hold ~ منع الحذف
+- SBOM ~ قائمة المكونات
+- Risk register ~ سجل المخاطر
+= انقطاعه قد يبطل الدليل.
+Q4 Users receive repeated MFA prompts until one is approved. What is the BEST defense? ~ يستقبل المستخدم طلبات MFA متكررة حتى يوافق. ما أفضل دفاع؟
++ Number matching ~ مطابقة الرقم
+- Longer passwords ~ كلمات أطول
+- Hiding the SSID ~ إخفاء الشبكة
+- Disabling logs ~ إيقاف السجلات
+= يجب أن يكتب الرقم الظاهر على شاشته.
+Q4 Which scan gives the most accurate view of missing patches? ~ أي فحص يعطي أدق صورة عن التحديثات الناقصة؟
++ Credentialed scan ~ فحص بحساب دخول
+- Non-credentialed scan ~ فحص دون حساب
+- Port scan only ~ فحص منافذ فقط
+- Passive sniffing ~ تنصت سلبي
+= يقرأ الإصدارات من داخل النظام.
+Q4 Which technique securely disposes of an SSD? ~ أي طريقة تتخلص من SSD بأمان؟
++ Cryptographic erase or shredding ~ مسح تشفيري أو فرم
+- Degaussing ~ مغناطيس
+- Quick format ~ تهيئة سريعة
+- Deleting files ~ حذف الملفات
+= المغناطيس لا يؤثر في الذاكرة الفلاشية.
+Q4 Which technology alerts when a critical system file is modified? ~ أي تقنية تنبهك عند تعديل ملف نظام مهم؟
++ File integrity monitoring ~ مراقبة سلامة الملفات
+- SPF ~ سجل البريد
+- SLA ~ مستوى الخدمة
+- NAT ~ ترجمة العناوين
+= تقارن Hash الملفات دوريًا.
+Q4 Which analysis tests an application while it is running? ~ أي تحليل يفحص التطبيق وهو يعمل؟
++ DAST ~ فحص ديناميكي
+- SAST ~ فحص ساكن
+- Code review ~ مراجعة الكود
+- SBOM ~ قائمة المكونات
+= يرسل طلبات ويراقب الاستجابة.
+Q5 Which metric states the maximum acceptable downtime? ~ أي مقياس يحدد أقصى توقف مقبول؟
++ RTO ~ زمن الاسترجاع
+- RPO ~ نقطة الاسترجاع
+- ARO ~ معدل الحدوث
+- SLE ~ خسارة الحادث
+= Time للوقت، وPoint للبيانات.
+Q5 Who decides why and how personal data is processed? ~ من يقرر لماذا وكيف تُعالج البيانات الشخصية؟
++ Data controller ~ المتحكم بالبيانات
+- Data processor ~ معالج البيانات
+- Data subject ~ صاحب البيانات
+- Custodian ~ الحافظ
+= المعالج ينفذ تعليمات المتحكم.
+Q5 A risk is documented and no action is taken because its impact is small. Which response is this? ~ وُثّق خطر ولم يُتخذ إجراء لصغر أثره. أي استجابة؟
++ Accept ~ قبول
+- Avoid ~ تجنب
+- Transfer ~ نقل
+- Mitigate ~ تقليل
+= القبول قرار موثق لا إهمال.
+Q5 Which result BEST shows that awareness training is working? ~ أي نتيجة تدل على نجاح التدريب؟
++ More users report simulated phishing quickly ~ زيادة الإبلاغ السريع عن التصيد التجريبي
+- Nobody reports anything ~ لا أحد يبلغ
+- Fewer password changes ~ تغيير أقل لكلمات المرور
+- Longer annual training ~ تدريب سنوي أطول
+= الإبلاغ السريع يوقف الهجوم الحقيقي.
+Q5 Which agreement covers overall terms for all future work with a vendor? ~ أي اتفاق يغطي الشروط العامة لكل الأعمال القادمة مع مورّد؟
++ MSA ~ عقد إطاري
+- SOW ~ وصف عمل
+- NDA ~ سرية
+- SLA ~ مستوى خدمة
+= ثم يُوقَّع SOW لكل مشروع.

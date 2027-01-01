@@ -1,0 +1,6 @@
+{
+  "appId": "app.metro.tech",
+  "appName": "مترو التقنية",
+  "webDir": "www",
+  "android": { "allowMixedContent": false, "backgroundColor": "#EDF1EF", "adjustMarginsForEdgeToEdge": "auto" }
+}

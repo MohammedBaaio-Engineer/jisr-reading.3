@@ -1,0 +1,438 @@
+Network|Network|شبكة|أجهزة متصلة تتبادل البيانات.
+Host|Host|جهاز على الشبكة|أي جهاز له عنوان على الشبكة، كحاسوب أو هاتف أو خادم.
+Protocol|Protocol|بروتوكول|قواعد متفق عليها ليتفاهم جهازان.
+LAN|Local Area Network|شبكة محلية|شبكة داخل مبنى أو مكتب.
+WLAN|Wireless Local Area Network|شبكة محلية لاسلكية|شبكة محلية عبر Wi-Fi.
+WAN|Wide Area Network|شبكة واسعة|تربط مدنًا ودولًا، وأكبرها الإنترنت.
+MAN|Metropolitan Area Network|شبكة مدينة|تغطي مدينة واحدة.
+PAN|Personal Area Network|شبكة شخصية|أجهزة حول الشخص مثل Bluetooth.
+Client-Server|Client-Server Model|عميل وخادم|جهاز يطلب وخادم مركزي يجيب.
+Peer-to-Peer|Peer-to-Peer|ند لند|كل جهاز يطلب ويخدم في الوقت نفسه.
+OSI|Open Systems Interconnection Model|نموذج الطبقات السبع|يقسم الاتصال إلى سبع طبقات لتسهيل الفهم وحل الأعطال.
+TCP|Transmission Control Protocol|بروتوكول النقل الموثوق|يتأكد من وصول كل جزء وبالترتيب.
+UDP|User Datagram Protocol|بروتوكول النقل السريع|يرسل دون تأكيد، للمكالمات والبث.
+IP|Internet Protocol|بروتوكول الإنترنت|يعطي العناوين وينقل الحزم بين الشبكات.
+IPv4|Internet Protocol version 4|الإصدار الرابع|عناوين بطول 32 بت مثل 192.168.1.1.
+IPv6|Internet Protocol version 6|الإصدار السادس|عناوين بطول 128 بت تكفي كل الأجهزة.
+MAC Address|Media Access Control Address|العنوان الفيزيائي|رقم بطاقة الشبكة، يُستخدم داخل الشبكة المحلية.
+Header|Header|رأس الحزمة|معلومات تضيفها كل طبقة قبل البيانات.
+Encapsulation|Encapsulation|تغليف|إضافة كل طبقة معلوماتها حول البيانات.
+Decapsulation|Decapsulation|فك التغليف|إزالة الأغلفة عند المستقبل.
+Packet|Packet|حزمة|وحدة البيانات في الطبقة 3.
+Frame|Frame|إطار|وحدة البيانات في الطبقة 2.
+Segment|Segment|قطعة|وحدة بيانات TCP في الطبقة 4.
+SYN|Synchronize|طلب اتصال|أول رسالة في مصافحة TCP.
+ACK|Acknowledgement|تأكيد|رسالة تؤكد الاستلام.
+Router|Router|موجّه|يربط الشبكات المختلفة ويختار الطريق.
+Switch|Switch|محوّل|يوصل الأجهزة داخل الشبكة حسب عنوان MAC.
+Hub|Hub|موزّع|جهاز قديم يكرر الإشارة للجميع.
+Firewall|Firewall|جدار حماية|يسمح للحركة أو يمنعها حسب قواعد.
+Access Point|Wireless Access Point|نقطة وصول|توصل الأجهزة اللاسلكية بالشبكة.
+Load Balancer|Load Balancer|موزّع الحمل|يقسم الطلبات على عدة خوادم.
+IDS|Intrusion Detection System|نظام كشف التسلل|يكتشف الهجوم وينبّه دون أن يمنعه.
+IPS|Intrusion Prevention System|نظام منع التسلل|يكتشف الهجوم ويوقفه.
+Proxy|Proxy Server|خادم وسيط|يطلب الصفحات نيابة عن المستخدم ويصفّيها.
+NAS|Network-Attached Storage|تخزين ملفات على الشبكة|صندوق ملفات مشترك.
+SAN|Storage Area Network|شبكة تخزين|شبكة سريعة تظهر للخادم كقرص محلي.
+CDN|Content Delivery Network|شبكة توصيل المحتوى|نسخ المحتوى قريبًا من الزوار.
+VPN|Virtual Private Network|شبكة خاصة افتراضية|نفق مشفّر عبر الإنترنت.
+QoS|Quality of Service|جودة الخدمة|إعطاء أولوية للحركة المهمة.
+TTL|Time to Live|مدة البقاء|عدّاد ينقص عند كل راوتر، أو مدة حفظ جواب DNS.
+UTP|Unshielded Twisted Pair|كابل مجدول غير محمي|أكثر كابلات الشبكة شيوعًا.
+STP|Spanning Tree Protocol|منع الحلقات، أو كابل محمي|بروتوكول يمنع الحلقات بين السويتشات. ويطلق الاختصار أيضًا على الكابل المجدول المحمي.
+Plenum|Plenum-rated Cable|كابل لفراغات التهوية|غلافه لا يطلق دخانًا سامًا.
+Single-mode|Single-mode Fiber|ألياف أحادية النمط|للمسافات الطويلة بالكيلومترات.
+Multimode|Multimode Fiber|ألياف متعددة الأنماط|للمسافات القصيرة داخل المباني.
+Transceiver|Transceiver|وحدة إرسال واستقبال|تُركّب في السويتش لتحويل الإشارة.
+EMI|Electromagnetic Interference|تشويش كهرومغناطيسي|تداخل من المحركات والكهرباء.
+Full Mesh|Full Mesh Topology|شبكة كاملة الترابط|كل جهاز متصل بكل جهاز.
+Spine and Leaf|Spine-and-Leaf Architecture|تصميم العمود والأوراق|شبكة مراكز البيانات الحديثة.
+Collapsed Core|Collapsed Core|نواة مدمجة|دمج طبقتي Core وDistribution.
+East-West|East-West Traffic|حركة شرق-غرب|بين الخوادم داخل المركز.
+North-South|North-South Traffic|حركة شمال-جنوب|داخلة إلى المركز أو خارجة منه.
+Subnet Mask|Subnet Mask|قناع الشبكة|يفصل جزء الشبكة عن جزء الجهاز.
+CIDR|Classless Inter-Domain Routing|ترميز البادئة|كتابة القناع كعدد مثل /24.
+Loopback|Loopback Address|عنوان الجهاز لنفسه|127.0.0.1 أو ::1.
+APIPA|Automatic Private IP Addressing|عنوان تلقائي مؤقت|169.254.x.x حين لا يجيب DHCP.
+VLSM|Variable Length Subnet Mask|أقنعة بأحجام مختلفة|إعطاء كل قسم شبكة بحجم حاجته.
+Broadcast|Broadcast|بث للجميع|رسالة لكل أجهزة الشبكة.
+Unicast|Unicast|من واحد إلى واحد|رسالة لجهاز واحد.
+Multicast|Multicast|من واحد إلى مجموعة|رسالة لمجموعة مشتركة.
+Anycast|Anycast|إلى الأقرب|عنوان واحد في أماكن كثيرة والأقرب يجيب.
+FTP|File Transfer Protocol|نقل الملفات|منفذ 20/21 دون تشفير.
+SFTP|SSH File Transfer Protocol|نقل ملفات آمن|منفذ 22 مشفّر.
+SSH|Secure Shell|دخول آمن عن بعد|منفذ 22 مشفّر.
+Telnet|Telnet|دخول قديم عن بعد|منفذ 23 دون تشفير، تجنّبه.
+SMTP|Simple Mail Transfer Protocol|إرسال البريد|منفذ 25 بين الخوادم.
+DNS|Domain Name System|نظام أسماء النطاقات|يحوّل الاسم إلى عنوان IP.
+DHCP|Dynamic Host Configuration Protocol|توزيع العناوين تلقائيًا|يعطي الجهاز عنوانه وإعداداته.
+TFTP|Trivial File Transfer Protocol|نقل ملفات بسيط|منفذ 69 عبر UDP.
+HTTP|Hypertext Transfer Protocol|بروتوكول الويب|منفذ 80 دون تشفير.
+HTTPS|Hypertext Transfer Protocol Secure|الويب المشفّر|منفذ 443 مع TLS.
+NTP|Network Time Protocol|ضبط الوقت|منفذ 123.
+SNMP|Simple Network Management Protocol|مراقبة الأجهزة|منافذ 161/162. استخدم الإصدار 3.
+LDAP|Lightweight Directory Access Protocol|خدمة الدليل|البحث عن المستخدمين، منفذ 389.
+LDAPS|LDAP over SSL/TLS|الدليل المشفّر|منفذ 636.
+SMB|Server Message Block|مشاركة ملفات ويندوز|منفذ 445.
+Syslog|System Logging Protocol|إرسال السجلات|منفذ 514.
+RDP|Remote Desktop Protocol|سطح المكتب عن بعد|منفذ 3389.
+SIP|Session Initiation Protocol|بدء المكالمات|منافذ 5060/5061.
+ICMP|Internet Control Message Protocol|رسائل التحكم والفحص|يعتمد عليه ping.
+GRE|Generic Routing Encapsulation|نفق دون تشفير|يغلّف حركة شبكة داخل أخرى.
+IPsec|Internet Protocol Security|تشفير على مستوى IP|أساس كثير من شبكات VPN.
+ARP|Address Resolution Protocol|معرفة MAC من IP|يسأل الشبكة: من يملك هذا العنوان؟
+VPC|Virtual Private Cloud|شبكة سحابية خاصة|شبكتك المعزولة داخل المزود.
+NAT Gateway|Network Address Translation Gateway|بوابة خروج|خروج للإنترنت دون السماح بالدخول.
+Internet Gateway|Internet Gateway|بوابة الإنترنت|تربط الشبكة السحابية بالإنترنت.
+Security Group|Security Group|مجموعة أمان|قواعد سماح حول الخادم السحابي.
+Elasticity|Elasticity|مرونة|نمو وانكماش تلقائي مع الطلب.
+Scalability|Scalability|قابلية التوسع|القدرة على تحمل حمل أكبر.
+Multitenancy|Multitenancy|تعدد المستأجرين|عملاء كثيرون على بنية واحدة مع العزل.
+Dual Stack|Dual Stack|مكدس مزدوج|تشغيل IPv4 وIPv6 معًا.
+Tunneling|Tunneling|إنشاء نفق|تغليف بروتوكول داخل آخر.
+NAT64|Network Address Translation 64|ترجمة بين IPv6 وIPv4|يصل العالمين ببعضهما.
+SDN|Software-Defined Networking|شبكة معرّفة برمجيًا|فصل التحكم عن نقل البيانات.
+SD-WAN|Software-Defined WAN|شبكة واسعة برمجية|تختار أفضل طريق لفروع الشركة.
+VXLAN|Virtual Extensible LAN|شبكة افتراضية ممتدة|تمد الطبقة 2 فوق الطبقة 3.
+Zero Trust|Zero Trust|انعدام الثقة المسبقة|تحقق من كل طلب مهما كان مصدره.
+SASE|Secure Access Service Edge|شبكة وحماية من السحابة|دمج الشبكة والأمن في خدمة سحابية.
+SSE|Security Service Edge|حماية من السحابة|الجزء الأمني من SASE.
+Infrastructure as Code|Infrastructure as Code|البنية ككود|وصف البنية في ملفات وبناؤها آليًا.
+IaC|Infrastructure as Code|البنية ككود|وصف البنية في ملفات وبناؤها آليًا.
+Routing Table|Routing Table|جدول التوجيه|الطرق التي يعرفها الراوتر.
+Default Gateway|Default Gateway|البوابة الافتراضية|باب الخروج من الشبكة المحلية.
+Administrative Distance|Administrative Distance|درجة الثقة بالمصدر|الأقل أكثر ثقة.
+OSPF|Open Shortest Path First|توجيه داخل المؤسسة|يختار أقصر طريق بحالة الروابط.
+BGP|Border Gateway Protocol|توجيه بين المؤسسات|بروتوكول الإنترنت بين الشركات.
+EIGRP|Enhanced Interior Gateway Routing Protocol|توجيه من Cisco|بروتوكول داخلي سريع.
+NAT|Network Address Translation|ترجمة العناوين|تحويل العنوان الخاص إلى عام.
+PAT|Port Address Translation|ترجمة بالمنافذ|عنوان عام واحد لأجهزة كثيرة.
+FHRP|First Hop Redundancy Protocol|بوابة احتياطية|عائلة بروتوكولات لبوابة لا تتوقف.
+VRRP|Virtual Router Redundancy Protocol|تكرار الراوتر|راوتران بعنوان افتراضي واحد.
+Subinterface|Subinterface|واجهة فرعية|تقسيم منفذ واحد منطقيًا.
+VLAN|Virtual Local Area Network|شبكة محلية افتراضية|تقسيم السويتش إلى شبكات معزولة.
+Trunk|Trunk Port|منفذ ناقل|يحمل عدة شبكات VLAN.
+802.1Q|IEEE 802.1Q|ملصق VLAN|رقم يوضع على الإطار ليعرف شبكته.
+802.1X|IEEE 802.1X|تحقق قبل الدخول|لا يعمل المنفذ حتى تثبت الهوية.
+MTU|Maximum Transmission Unit|أقصى حجم للحزمة|المعتاد 1500 بايت.
+Jumbo Frames|Jumbo Frames|إطارات ضخمة|نحو 9000 بايت لشبكات التخزين.
+Duplex|Duplex|اتجاه الإرسال|Full في الاتجاهين معًا وHalf بالتناوب.
+LACP|Link Aggregation Control Protocol|دمج الروابط|عدة كابلات تعمل كواحد.
+RSTP|Rapid Spanning Tree Protocol|نسخة سريعة من STP|تعيد الترتيب خلال ثوانٍ.
+Broadcast Storm|Broadcast Storm|عاصفة بث|رسائل تدور في حلقة حتى تنهار الشبكة.
+BPDU Guard|BPDU Guard|حارس المنفذ|يغلق منفذ المستخدم إذا وُصل به سويتش.
+SSID|Service Set Identifier|اسم شبكة Wi-Fi|الاسم الذي يظهر في هاتفك.
+WPA2|Wi-Fi Protected Access 2|حماية Wi-Fi 2|مقبولة مع كلمة مرور قوية.
+WPA3|Wi-Fi Protected Access 3|حماية Wi-Fi 3|الأحدث والأقوى.
+WEP|Wired Equivalent Privacy|حماية قديمة مكسورة|لا تستخدمها.
+Captive Portal|Captive Portal|صفحة دخول الضيوف|تظهر قبل استخدام الشبكة.
+Omnidirectional|Omnidirectional Antenna|هوائي في كل اتجاه|لتغطية غرفة أو طابق.
+MDF|Main Distribution Frame|غرفة التوزيع الرئيسية|يدخلها خط المزود.
+IDF|Intermediate Distribution Frame|غرفة توزيع فرعية|في كل طابق.
+Patch Panel|Patch Panel|لوحة توصيل|تنتهي عندها كابلات الجدران.
+UPS|Uninterruptible Power Supply|بطارية احتياطية|طاقة فورية لدقائق.
+PDU|Power Distribution Unit أو Protocol Data Unit|موزع كهرباء، أو وحدة بيانات|في الخزانة: توزيع الكهرباء. وفي الطبقات: اسم وحدة البيانات.
+PoE|Power over Ethernet|كهرباء عبر كابل الشبكة|لتشغيل الكاميرات والهواتف.
+Rack|Rack|خزانة الأجهزة|ارتفاعها يقاس بوحدة U.
+IPAM|IP Address Management|إدارة العناوين|سجل العناوين ومن يستخدمها.
+SLA|Service Level Agreement|اتفاق مستوى الخدمة|وعد قابل للقياس من المزود.
+Baseline|Baseline|خط الأساس|الوضع الطبيعي الذي تقارن به.
+NetFlow|NetFlow|ملخص حركة الشبكة|من كلم من وبأي حجم.
+SIEM|Security Information and Event Management|تجميع السجلات وربطها|يكتشف الهجوم من أحداث متفرقة.
+MIB|Management Information Base|قائمة معلومات الجهاز|ما يمكن السؤال عنه بـ SNMP.
+Trap|SNMP Trap|تنبيه تلقائي|يرسله الجهاز وحده عند المشكلة.
+RPO|Recovery Point Objective|أقصى خسارة بيانات|كم من البيانات نقبل أن نفقد؟
+RTO|Recovery Time Objective|أقصى مدة توقف|كم نقبل أن نتوقف؟
+MTTR|Mean Time to Repair|متوسط زمن الإصلاح|كم يستغرق الإصلاح عادة.
+MTBF|Mean Time Between Failures|متوسط الزمن بين الأعطال|كلما زاد كان الجهاز أوثق.
+Hot Site|Hot Site|موقع بديل جاهز|يعمل خلال دقائق.
+Warm Site|Warm Site|موقع شبه جاهز|يعمل خلال ساعات.
+Cold Site|Cold Site|موقع فارغ|يعمل بعد أيام.
+Tabletop Exercise|Tabletop Exercise|تمرين نقاشي|مناقشة سيناريو حول الطاولة.
+SLAAC|Stateless Address Autoconfiguration|عنوان ذاتي|جهاز IPv6 يصنع عنوانه بنفسه.
+Scope|Scope|نطاق|مدى عناوين DHCP، أو مجال رؤية المتغير في البرمجة.
+Reservation|DHCP Reservation|حجز عنوان|عنوان ثابت حسب MAC.
+MX|Mail Exchanger Record|سجل البريد|يحدد خادم استقبال البريد.
+CNAME|Canonical Name Record|اسم بديل|يشير إلى اسم آخر.
+AAAA|IPv6 Address Record|سجل IPv6|يربط الاسم بعنوان IPv6.
+PTR|Pointer Record|سجل عكسي|من العنوان إلى الاسم.
+DNSSEC|DNS Security Extensions|توقيع أجوبة DNS|يثبت أن الجواب غير مزور.
+Split Tunnel|Split Tunneling|نفق جزئي|حركة الشركة فقط تمر عبر VPN.
+Full Tunnel|Full Tunneling|نفق كامل|كل الحركة تمر عبر VPN.
+Out-of-band|Out-of-band Management|إدارة بطريق مستقل|تصل للجهاز حتى لو سقطت الشبكة.
+Jump Box|Jump Box|خادم وسيط للإدارة|مدخل واحد محصّن.
+CIA|Confidentiality, Integrity, Availability|مثلث الأمن|السرية والسلامة والتوافر.
+Confidentiality|Confidentiality|السرية|لا يقرأ إلا المخوّل.
+Integrity|Integrity|السلامة|لم تتغير البيانات.
+Availability|Availability|التوافر|متاحة عند الحاجة.
+Authentication|Authentication|مصادقة|إثبات من أنت.
+Authorization|Authorization|تفويض|ماذا يحق لك.
+Accounting|Accounting|محاسبة|سجل ما فعلته.
+MFA|Multi-Factor Authentication|مصادقة متعددة العوامل|عاملان مختلفان فأكثر.
+SSO|Single Sign-On|دخول موحد|دخول واحد لأنظمة كثيرة.
+SAML|Security Assertion Markup Language|تبادل الهوية للمؤسسات|أساس الدخول الموحد عبر المواقع.
+RADIUS|Remote Authentication Dial-In User Service|تحقق مركزي للشبكات|لشبكات Wi-Fi وVPN.
+TACACS+|Terminal Access Controller Access-Control System Plus|تحقق لإدارة الأجهزة|يشفر الرسالة كاملة.
+Least Privilege|Principle of Least Privilege|أقل صلاحية|أعطِ ما يكفي للعمل فقط.
+RBAC|Role-Based Access Control|صلاحيات حسب الوظيفة|الدور يحدد المسموح.
+Honeypot|Honeypot|فخ للمهاجم|نظام وهمي لمراقبته.
+Vulnerability|Vulnerability|ثغرة|نقطة ضعف يمكن استغلالها.
+Threat|Threat|تهديد|ما قد يستغل الثغرة.
+Exploit|Exploit|أداة استغلال|الطريقة التي تُستغل بها الثغرة.
+Risk|Risk|مخاطرة|احتمال الضرر وحجمه.
+IoT|Internet of Things|إنترنت الأشياء|أجهزة ذكية متصلة كالكاميرات.
+SCADA|Supervisory Control and Data Acquisition|نظام تحكم صناعي|يشغّل المصانع والمحطات.
+BYOD|Bring Your Own Device|جهازك للعمل|موظف يستخدم جهازه الشخصي.
+DDoS|Distributed Denial of Service|حجب خدمة موزع|إغراق من آلاف الأجهزة.
+Botnet|Botnet|جيش أجهزة مصابة|يتحكم بها مهاجم واحد.
+VLAN Hopping|VLAN Hopping|القفز بين الشبكات|تجاوز عزل VLAN.
+ARP Poisoning|ARP Poisoning|تسميم ARP|انتحال عنوان البوابة.
+Evil Twin|Evil Twin|نقطة وصول مزيفة|تحمل اسم شبكتك نفسه.
+On-path Attack|On-path Attack|هجوم الوسيط|يقف بين الطرفين ويقرأ.
+Phishing|Phishing|تصيّد|رسالة خادعة لسرقة بياناتك.
+Tailgating|Tailgating|الدخول خلف موظف|تجاوز الباب دون بطاقة.
+Malware|Malware|برمجية خبيثة|أي برنامج صُمم للأذى.
+NAC|Network Access Control|التحكم بدخول الشبكة|يفحص الجهاز قبل السماح.
+Port Security|Port Security|أمان المنفذ|عدد محدد من عناوين MAC.
+ACL|Access Control List|قائمة التحكم بالوصول|قواعد سماح ومنع بالترتيب.
+Implicit Deny|Implicit Deny|منع ضمني|ما لم يُسمح به فهو ممنوع.
+Screened Subnet|Screened Subnet|منطقة وسطى|للخوادم التي يزورها الناس، كانت تسمى DMZ.
+CRC|Cyclic Redundancy Check|فحص سلامة الإطار|يكشف تلف البيانات في الطريق.
+Bandwidth|Bandwidth|عرض النطاق|السعة القصوى للرابط.
+Throughput|Throughput|الإنتاجية الفعلية|ما يمر فعلًا.
+Latency|Latency|زمن التأخير|الوقت حتى تصل الحزمة.
+Jitter|Jitter|تذبذب التأخير|تفاوت زمن الوصول.
+Wireshark|Wireshark|محلل حزم|برنامج يعرض محتوى الحزم.
+Non-repudiation|Non-repudiation|عدم الإنكار|لا يستطيع الفاعل نفي فعله.
+Preventive|Preventive Control|ضابط مانع|يمنع قبل الحدوث.
+Detective|Detective Control|ضابط كاشف|يكشف الحدث.
+Corrective|Corrective Control|ضابط مصحح|يصلح بعد الحدث.
+Compensating|Compensating Control|ضابط بديل|يعوّض غياب ضابط أساسي.
+Deterrent|Deterrent Control|ضابط رادع|يثني المهاجم عن المحاولة.
+Policy Engine|Policy Engine|محرك القرار|يقرر السماح أو المنع.
+Policy Enforcement Point|Policy Enforcement Point|نقطة التنفيذ|بوابة تطبّق القرار.
+Honeytoken|Honeytoken|بيانات وهمية|تنبّهك عند استخدامها.
+AES|Advanced Encryption Standard|معيار التشفير المتماثل|سريع وقوي، وهو المعيار اليوم.
+RSA|Rivest–Shamir–Adleman|تشفير بمفتاحين|خوارزمية غير متماثلة شهيرة.
+ECC|Elliptic Curve Cryptography|تشفير المنحنيات|قوة عالية بمفاتيح قصيرة.
+Public Key|Public Key|المفتاح العام|تعطيه للجميع.
+Private Key|Private Key|المفتاح الخاص|لا يخرج من عندك.
+Perfect Forward Secrecy|Perfect Forward Secrecy|سرية الجلسات الماضية|سرقة المفتاح لاحقًا لا تكشف القديم.
+TLS|Transport Layer Security|تشفير النقل|يحمي HTTPS وغيره.
+TPM|Trusted Platform Module|شريحة حماية المفاتيح|داخل الحاسوب.
+HSM|Hardware Security Module|جهاز حماية المفاتيح|لمراكز البيانات والبنوك.
+Post-quantum Cryptography|Post-quantum Cryptography|تشفير ما بعد الكم|يقاوم الحواسيب الكمّية.
+Hash|Hash|بصمة رقمية|ناتج ثابت الطول لا يمكن عكسه.
+SHA-256|Secure Hash Algorithm 256-bit|خوارزمية تجزئة|آمنة وشائعة.
+MD5|Message Digest 5|تجزئة قديمة مكسورة|لا تستخدمها للأمان.
+Salt|Salt|ملح|نص عشوائي قبل التجزئة.
+Salting|Salting|إضافة الملح|يجعل الكلمات المتطابقة مختلفة الناتج.
+Key Stretching|Key Stretching|تمديد المفتاح|تكرار يبطئ التخمين.
+Rainbow Table|Rainbow Table|جدول جاهز للتجزئات|يبطله الملح.
+Digital Signature|Digital Signature|توقيع رقمي|يثبت المصدر والسلامة.
+Steganography|Steganography|إخفاء داخل ملف|رسالة مخبأة في صورة.
+Tokenization|Tokenization|استبدال برمز|رمز بديل عن البيانات الحساسة.
+Masking|Data Masking|إخفاء جزئي|إظهار آخر الأرقام فقط.
+Certificate|Digital Certificate|شهادة رقمية|هوية موقّعة للموقع.
+PKI|Public Key Infrastructure|بنية المفاتيح العامة|نظام إصدار الشهادات والثقة.
+CA|Certificate Authority|جهة إصدار الشهادات|توقّع الشهادات ويثق بها المتصفح.
+CSR|Certificate Signing Request|طلب شهادة|ترسله لجهة الإصدار.
+CRL|Certificate Revocation List|قائمة الشهادات الملغاة|قائمة كاملة تُحمَّل.
+OCSP|Online Certificate Status Protocol|سؤال عن حالة شهادة|أسرع من القائمة الكاملة.
+Wildcard|Wildcard Certificate|شهادة لكل الفروع|مثل *.example.com.
+Backout Plan|Backout Plan|خطة التراجع|كيف نرجع إن فشل التغيير.
+APT|Advanced Persistent Threat|تهديد متقدم مستمر|مهاجم صبور يبقى شهورًا.
+Shadow IT|Shadow IT|تقنية الظل|أدوات يستخدمها الموظفون دون إذن.
+Insider Threat|Insider Threat|تهديد داخلي|خطر من شخص له صلاحية.
+Hacktivist|Hacktivist|ناشط مخترق|دافعه قضية أو رأي.
+TTPs|Tactics, Techniques, and Procedures|أساليب المهاجم|كيف يعمل خطوة بخطوة.
+SBOM|Software Bill of Materials|قائمة مكونات البرنامج|تكشف المكتبات المصابة بسرعة.
+Supply Chain|Supply Chain|سلسلة التوريد|كل من يزودك ببرامج أو أجهزة.
+Spear Phishing|Spear Phishing|تصيّد موجّه|لشخص محدد بمعلومات عنه.
+Whaling|Whaling|تصيّد الكبار|يستهدف المديرين.
+Smishing|SMS Phishing|تصيّد بالرسائل النصية|رابط خبيث في SMS.
+Vishing|Voice Phishing|تصيّد بالمكالمات|محتال على الهاتف.
+Pretexting|Pretexting|قصة ملفقة|لكسب ثقتك.
+Watering Hole|Watering Hole Attack|تلغيم موقع مقصود|يصيب الزوار المستهدفين.
+Typosquatting|Typosquatting|نطاق شبيه|يستغل الخطأ الإملائي.
+Buffer Overflow|Buffer Overflow|تجاوز المخزن|كتابة خارج المساحة المخصصة.
+Race Condition|Race Condition|حالة تسابق|استغلال لحظة بين خطوتين.
+SQL Injection|SQL Injection|حقن أوامر قاعدة البيانات|أوامر في خانة نص.
+XSS|Cross-site Scripting|حقن سكربت في موقع|يعمل في متصفح الضحية.
+Input Validation|Input Validation|التحقق من الإدخال|لا تثق بما يكتبه المستخدم.
+Zero-day|Zero-day|ثغرة بلا إصلاح|تُستغل قبل أن يعرفها المطور.
+VM Escape|Virtual Machine Escape|الهروب من الآلة|الوصول إلى المضيف.
+Sideloading|Sideloading|تثبيت خارج المتجر|قد يجلب برامج خبيثة.
+Jailbreaking|Jailbreaking|كسر الحماية|إزالة قيود الهاتف، أو تجاوز ضوابط نموذج ذكاء اصطناعي.
+Ransomware|Ransomware|برنامج فدية|يشفر ملفاتك ويطلب مالًا.
+Trojan|Trojan Horse|حصان طروادة|خبيث يتنكر في برنامج مفيد.
+Worm|Worm|دودة|تنتشر وحدها عبر الشبكة.
+Virus|Virus|فيروس|يلتصق بملف ويحتاج تشغيله.
+Spyware|Spyware|برنامج تجسس|يراقب نشاطك.
+Keylogger|Keylogger|مسجّل المفاتيح|يسجل ما تكتبه.
+Rootkit|Rootkit|متخفٍ في النظام|يمنح المهاجم سيطرة خفية.
+Logic Bomb|Logic Bomb|قنبلة منطقية|كود ينفجر عند شرط.
+Lateral Movement|Lateral Movement|تحرك جانبي|انتقال المهاجم بين الأجهزة.
+Brute Force|Brute Force Attack|تجربة كل الاحتمالات|على حساب واحد.
+Password Spraying|Password Spraying|كلمة على حسابات كثيرة|تتفادى إقفال الحساب.
+Credential Stuffing|Credential Stuffing|تجربة كلمات مسربة|من موقع في مواقع أخرى.
+Directory Traversal|Directory Traversal|الخروج من المجلد|باستخدام ../
+Privilege Escalation|Privilege Escalation|رفع الصلاحية|من مستخدم إلى مدير.
+CSRF|Cross-site Request Forgery|تزوير الطلبات|متصفحك ينفذ طلب المهاجم.
+SSRF|Server-side Request Forgery|تزوير طلب من الخادم|خداع الخادم ليصل لموارد داخلية.
+Replay|Replay Attack|إعادة الإرسال|إعادة طلب صحيح مسجل.
+Downgrade|Downgrade Attack|إجبار على نسخة ضعيفة|لكسر التشفير القديم.
+Prompt Injection|Prompt Injection|حقن التعليمات|أوامر خفية يقرؤها نموذج الذكاء.
+Data Poisoning|Data Poisoning|تسميم البيانات|إفساد بيانات التدريب.
+Hallucination|AI Hallucination|هلوسة النموذج|جواب واثق غير صحيح.
+Deepfake|Deepfake|تزييف عميق|صوت أو وجه مصنوع بالذكاء.
+OSINT|Open-Source Intelligence|معلومات من مصادر مفتوحة|أخبار ومواقع عامة.
+IoC|Indicator of Compromise|مؤشر اختراق|دليل أن الاختراق حدث.
+CVE|Common Vulnerabilities and Exposures|رقم الثغرة الموحد|مثل CVE-2021-44228.
+CVSS|Common Vulnerability Scoring System|درجة خطورة الثغرة|من 0 إلى 10.
+Shared Responsibility Model|Shared Responsibility Model|المسؤولية المشتركة|ما يحميه المزود وما تحميه أنت.
+Serverless|Serverless|دون إدارة خوادم|الكود يعمل عند الحدث فقط.
+Microservices|Microservices|خدمات صغيرة|تطبيق مقسم إلى أجزاء مستقلة.
+ICS|Industrial Control System|نظام تحكم صناعي|يدير المصانع.
+RTOS|Real-Time Operating System|نظام تشغيل فوري|يستجيب في وقت محدد.
+Air-gapped|Air-gapped|معزول تمامًا|دون أي اتصال شبكي.
+Fail-open|Fail-open|يفتح عند العطل|التوافر أهم.
+Fail-closed|Fail-closed|يغلق عند العطل|الأمن أهم.
+NGFW|Next-Generation Firewall|جدار الجيل التالي|يفهم التطبيقات.
+WAF|Web Application Firewall|جدار تطبيقات الويب|يمنع SQL Injection وXSS.
+UTM|Unified Threat Management|جهاز حماية شامل|للشركات الصغيرة.
+EAP|Extensible Authentication Protocol|إطار مصادقة للشبكات|يعمل مع 802.1X.
+CASB|Cloud Access Security Broker|رقيب الخدمات السحابية|يراقب استخدام الموظفين لها.
+ZTNA|Zero Trust Network Access|وصول لتطبيق واحد|بديل حديث عن VPN.
+PII|Personally Identifiable Information|معلومات شخصية|تدل على شخص بعينه.
+PHI|Protected Health Information|معلومات صحية|محمية بالقانون.
+DLP|Data Loss Prevention|منع تسرب البيانات|يوقف خروج الملفات الحساسة.
+Data Sovereignty|Data Sovereignty|سيادة البيانات|قانون البلد المخزنة فيه يحكمها.
+Snapshot|Snapshot|لقطة|حالة النظام في لحظة.
+Replication|Replication|نسخ مستمر|نسخة ثانية تُحدَّث باستمرار.
+Immutable|Immutable|غير قابل للتعديل|لا يمكن تغييره أو حذفه.
+Hardening|Hardening|تحصين|إغلاق ما لا تحتاجه وتحديث الباقي.
+MDM|Mobile Device Management|إدارة الهواتف|قفل ومسح عن بعد.
+COPE|Corporate-Owned, Personally Enabled|هاتف الشركة للاستخدامين|الشركة تملكه وتسمح بالشخصي.
+SAST|Static Application Security Testing|فحص الكود ساكنًا|دون تشغيله.
+DAST|Dynamic Application Security Testing|فحص التطبيق وهو يعمل|من الخارج.
+Fuzzing|Fuzzing|إدخالات عشوائية|للبحث عن انهيار.
+Sandboxing|Sandboxing|تشغيل معزول|لا يؤثر في بقية النظام.
+False Positive|False Positive|إنذار كاذب|تنبيه دون مشكلة حقيقية.
+False Negative|False Negative|خطر لم يُكتشف|أخطر من الإنذار الكاذب.
+SOAR|Security Orchestration, Automation, and Response|استجابة آلية|ينفذ خطوات جاهزة.
+EDR|Endpoint Detection and Response|حماية الأجهزة والاستجابة|يراقب السلوك على الجهاز.
+XDR|Extended Detection and Response|كشف موسّع|يجمع الأجهزة والشبكة والبريد.
+SPF|Sender Policy Framework|الخوادم المسموح لها بالإرسال|سجل DNS لحماية البريد.
+DKIM|DomainKeys Identified Mail|توقيع البريد|يثبت أن الرسالة لم تتغير.
+DMARC|Domain-based Message Authentication, Reporting, and Conformance|سياسة فشل البريد|ماذا يُفعل إن فشل SPF وDKIM.
+FIM|File Integrity Monitoring|مراقبة تغير الملفات|ينبه عند تعديل ملف نظام.
+Federation|Federation|ثقة بين مؤسسات|هوية واحدة مقبولة لدى الطرفين.
+OAuth|Open Authorization|تفويض للتطبيقات|وصول محدود دون كلمة مرورك.
+Kerberos|Kerberos|دخول بالتذاكر|في شبكات ويندوز.
+ABAC|Attribute-Based Access Control|صلاحيات حسب الصفات|الوقت والمكان والجهاز.
+Passkey|Passkey|مفتاح مرور|بديل كلمة المرور ويقاوم التصيد.
+MFA Fatigue|MFA Fatigue|إغراق بطلبات الموافقة|حتى تقبل بالخطأ.
+Just-in-time|Just-in-time Access|صلاحية مؤقتة|تُمنح عند الحاجة ثم تنتهي.
+Containment|Containment|احتواء|وقف انتشار الحادث.
+Eradication|Eradication|استئصال|إزالة سبب الحادث.
+Threat Hunting|Threat Hunting|صيد التهديدات|بحث عن مهاجم دون إنذار.
+Chain of Custody|Chain of Custody|سلسلة حيازة الدليل|من حمل الدليل ومتى.
+Legal Hold|Legal Hold|منع الحذف لقضية|حفظ البيانات المطلوبة قانونيًا.
+Policy|Policy|سياسة|وثيقة ملزمة تقول ماذا ولماذا.
+Standard|Standard|معيار|مواصفة محددة وملزمة.
+Procedure|Procedure|إجراء|خطوات التنفيذ.
+Guideline|Guideline|إرشاد|نصيحة غير ملزمة.
+AUP|Acceptable Use Policy|سياسة الاستخدام المقبول|ما يُسمح به على أجهزة الشركة.
+SLE|Single Loss Expectancy|خسارة الحادث الواحد|قيمة الأصل × نسبة الضرر.
+ALE|Annualized Loss Expectancy|الخسارة السنوية المتوقعة|SLE × ARO.
+ARO|Annualized Rate of Occurrence|معدل الحدوث سنويًا|كم مرة في السنة.
+Risk Appetite|Risk Appetite|شهية المخاطر|كم تقبل المؤسسة من خطر.
+BIA|Business Impact Analysis|تحليل أثر الأعمال|ماذا يحدث لو توقفت الخدمة؟
+NDA|Non-Disclosure Agreement|اتفاق سرية|عدم إفشاء المعلومات.
+MSA|Master Service Agreement|عقد إطاري|يحكم كل الأعمال القادمة.
+SOW|Statement of Work|وصف العمل|تفاصيل ومواعيد مشروع محدد.
+GDPR|General Data Protection Regulation|قانون الخصوصية الأوروبي|يحمي بيانات سكان الاتحاد الأوروبي.
+HIPAA|Health Insurance Portability and Accountability Act|قانون البيانات الصحية الأمريكي|يحمي معلومات المرضى.
+PCI DSS|Payment Card Industry Data Security Standard|معيار بطاقات الدفع|لكل من يعالج البطاقات.
+IaaS|Infrastructure as a Service|بنية كخدمة|خوادم وشبكات تديرها أنت.
+PaaS|Platform as a Service|منصة كخدمة|ترفع الكود والمنصة تشغله.
+SaaS|Software as a Service|برنامج كخدمة|برنامج جاهز عبر المتصفح.
+FaaS|Function as a Service|دالة كخدمة|كود يعمل عند حدث.
+CapEx|Capital Expenditure|تكلفة رأسمالية|شراء مسبق.
+OpEx|Operating Expenditure|تكلفة تشغيلية|دفع مستمر حسب الاستخدام.
+Region|Cloud Region|منطقة جغرافية|موقع مراكز بيانات المزود.
+Availability Zone|Availability Zone|منطقة توافر|مركز بيانات مستقل داخل المنطقة.
+Cloud Bursting|Cloud Bursting|فيض إلى السحابة|استخدام العامة عند الذروة فقط.
+Multicloud|Multicloud|عدة مزودين|لتفادي الارتباط بواحد.
+Vendor Lock-in|Vendor Lock-in|الارتباط بمزود|صعوبة الانتقال لغيره.
+Network ACL|Network Access Control List|قواعد الشبكة الفرعية|دون تذكر للاتصال (Stateless).
+Transit Gateway|Transit Gateway|محور الشبكات|يربط شبكات كثيرة بنقطة واحدة.
+VPC Peering|VPC Peering|ربط شبكتين سحابيتين|اتصال مباشر بينهما.
+Object Storage|Object Storage|تخزين كائنات|ملفات برابط، للصور والنسخ.
+Block Storage|Block Storage|تخزين كتلي|كقرص صلب لخادم.
+File Storage|File Storage|تخزين ملفات|مجلد مشترك.
+IOPS|Input/Output Operations Per Second|عمليات القرص في الثانية|مقياس سرعة التخزين.
+Lifecycle Policy|Lifecycle Policy|سياسة دورة الحياة|نقل الملفات القديمة تلقائيًا لتخزين أرخص.
+Ephemeral Storage|Ephemeral Storage|تخزين مؤقت|يُمسح عند إيقاف الخادم.
+Hypervisor|Hypervisor|مدير الآلات الافتراضية|يقسم الخادم إلى آلات.
+Oversubscription|Oversubscription|وعد بأكثر من المتاح|يسبب بطئًا إن زاد.
+Container|Container|حاوية|تطبيق بكل ما يحتاجه، خفيف وسريع.
+Image|Container Image|صورة الحاوية|القالب الثابت.
+Registry|Container Registry|مخزن الصور|ترفع إليه وتحمّل منه.
+Kubernetes|Kubernetes|مدير الحاويات|يشغّلها ويصلحها ويوسّعها.
+Pod|Pod|أصغر وحدة في Kubernetes|حاوية أو أكثر معًا.
+Volume|Volume|تخزين دائم للحاوية|يبقى بعد حذفها.
+Relational|Relational Database|قاعدة علائقية|جداول مترابطة بلغة SQL.
+NoSQL|NoSQL Database|قاعدة غير علائقية|مرنة الشكل وتتوسع أفقيًا.
+Read Replica|Read Replica|نسخة للقراءة|تخفف الضغط عن القاعدة.
+Egress|Data Egress|خروج البيانات|مدفوع غالبًا في السحابة.
+Rightsizing|Rightsizing|ضبط الحجم|اختيار حجم يناسب الحاجة.
+Tagging|Resource Tagging|وسم الموارد|لمعرفة صاحب كل تكلفة.
+Monolith|Monolithic Application|تطبيق كتلة واحدة|كل شيء في برنامج واحد.
+Loosely Coupled|Loosely Coupled|ترابط ضعيف|سقوط جزء لا يسقط الباقي.
+Queue|Message Queue|طابور رسائل|يحفظ الرسالة حتى تُعالج.
+Machine Learning|Machine Learning|تعلّم الآلة|يتعلم من الأمثلة.
+Edge Computing|Edge Computing|حوسبة طرفية|معالجة قرب المصدر.
+MQTT|Message Queuing Telemetry Transport|بروتوكول أجهزة خفيف|نشر واشتراك لإنترنت الأشياء.
+Blue-green|Blue-green Deployment|بيئتان وتحويل فوري|رجوع سريع.
+Canary|Canary Deployment|إطلاق لنسبة صغيرة|يكشف المشكلة مبكرًا.
+Rolling|Rolling Deployment|تحديث بالتتابع|خادم بعد خادم.
+Rehost|Rehost (Lift and Shift)|نقل كما هو|أسرع هجرة.
+Refactor|Refactor|إعادة بناء|للاستفادة الكاملة من السحابة.
+Declarative|Declarative|وصف النتيجة|تقول ماذا تريد لا كيف.
+Imperative|Imperative|وصف الخطوات|تقول كيف خطوة بخطوة.
+Idempotent|Idempotent|النتيجة نفسها مع التكرار|تشغيله مرتين كمرة.
+Configuration Drift|Configuration Drift|انحراف الإعدادات|الواقع لم يعد يطابق المرجع.
+JSON|JavaScript Object Notation|صيغة بيانات نصية|تتبادلها الخدمات.
+YAML|YAML Ain't Markup Language|صيغة إعدادات|تعتمد على المسافات.
+Metrics|Metrics|مقاييس|أرقام مع الوقت.
+Traces|Distributed Traces|تتبّع الطلب|مسار طلب واحد عبر الخدمات.
+Logs|Logs|سجلات|أحداث مكتوبة بوقتها.
+Cooldown|Cooldown Period|فترة تهدئة|انتظار بين توسعتين.
+SOC 2|System and Organization Controls 2|تقرير ضوابط المزود|يعده مدقق خارجي.
+Secrets Manager|Secrets Manager|خزنة الأسرار|للمفاتيح وكلمات المرور.
+Bastion Host|Bastion Host|خادم دخول محصّن|المدخل الإداري الوحيد.
+CSPM|Cloud Security Posture Management|فحص إعدادات السحابة|يكشف الأخطاء باستمرار.
+Cryptojacking|Cryptojacking|تعدين خفي|يستخدم خوادمك لتعدين العملات.
+Audit Trail|Audit Trail|سجل التدقيق|من فعل ماذا ومتى.
+Repository|Repository|مستودع|مكان الكود وتاريخه.
+Commit|Commit|لقطة محفوظة|تغيير مسجل برسالة.
+Branch|Branch|فرع|خط عمل مستقل.
+Merge|Merge|دمج|جمع فرعين.
+Pull Request|Pull Request|طلب دمج|يراجعه الزملاء.
+Git|Git|نظام إدارة الإصدارات|يحفظ تاريخ الكود.
+CI/CD|Continuous Integration / Continuous Delivery|تكامل ونشر مستمران|بناء واختبار ونشر آلي.
+Pipeline|Pipeline|خط الإنتاج|مراحل متتابعة آلية.
+Artifact|Artifact|ناتج البناء|ملف جاهز للنشر.
+API|Application Programming Interface|واجهة برمجية|طريقة تخاطب البرامج.
+REST|Representational State Transfer|واجهة ويب بسيطة|طلبات HTTP وبيانات JSON.
+WebSocket|WebSocket|اتصال مفتوح|رسائل فورية في الاتجاهين.
+Terraform|Terraform|أداة بنية ككود|تبني الموارد من ملفات.
+Ansible|Ansible|أداة ضبط الخوادم|تعمل عبر SSH دون Agent.
+Quota|Service Quota|حد الحساب|أقصى عدد موارد مسموح.
+Throttling|API Throttling|إبطاء الطلبات|عند تجاوز الحد في الثانية.
+Python|Python|لغة بايثون|لغة برمجة سهلة وقوية.
+Method|Method|دالة داخل كائن|فعل يخص الكائن.
+Object|Object|كائن|نسخة مبنية من Class.
+Class|Class|صنف|مخطط تُبنى منه الكائنات.
