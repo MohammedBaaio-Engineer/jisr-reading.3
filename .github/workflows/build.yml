@@ -2,6 +2,10 @@ name: Build APK
 
 on:
   push:
+    # The game in shadow-game/ has its own workflow
+    paths-ignore:
+      - "shadow-game/**"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:

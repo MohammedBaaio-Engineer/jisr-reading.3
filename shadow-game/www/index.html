@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<title>الظل الأخير</title>
+<meta name="claude:search" content="Arabic office adventure game with a walking character. The player is a new employee at a tech company, rides the elevator between seven departments and solves 47 missions in networking, operating systems, programming, databases, cloud, cybersecurity and AI. Earns stars, salary, promotions and outfits while tracing a mysterious intruder. Top-down cartoon RPG for learning tech, with terminals, SQL, robots and quizzes.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="fonts.css" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#1c1440;color:#fff;font:500 18px/1.55 Changa,Tahoma,sans-serif;color-scheme:dark;user-select:none;-webkit-user-select:none}
+canvas{display:block}#cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+button{font:inherit;font-weight:700;color:#2a1650;border:0;cursor:pointer;min-height:46px;border-radius:14px;padding:4px 20px;background:#ffd23f;box-shadow:0 5px 0 #c98a12}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #c98a12}
+button.b2{background:#fff;box-shadow:0 5px 0 #b9aee0}
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:10px 12px auto;display:flex;gap:10px;align-items:flex-start;pointer-events:none}
+#goal{flex:1;max-width:560px;margin:auto;background:#2a1650;border:3px solid #ffd23f;border-radius:16px;padding:6px 16px;text-align:center;font-weight:700;line-height:1.4}
+#dots{display:flex;justify-content:center;gap:6px;margin-top:4px}#dots i{width:12px;height:12px;border-radius:50%;background:#5a4a94}#dots i.on{background:#ffd23f}
+#hud button{pointer-events:auto;min-width:46px;padding:0 10px;font-size:15px}
+#act{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);font-size:21px;min-height:60px;padding:4px 30px;border-radius:30px;white-space:nowrap}
+#act:active{transform:translate(-50%,4px)}
+#slots{position:fixed;bottom:100px;left:0;right:0;display:flex;justify-content:center;gap:8px;direction:rtl;pointer-events:none}
+#slots span{width:56px;height:50px;border-radius:12px;background:#2a1650;border:3px solid #7ee0ff;display:grid;place-items:center;font-size:14px;font-weight:700}
+#slots span.now{background:#ffd23f;color:#2a1650}
+#talk{position:fixed;inset:auto 10px 14px;max-width:640px;margin:auto;background:#fff;color:#2a1650;border-radius:20px;border:4px solid #2a1650;padding:12px 16px;display:flex;gap:14px;align-items:center;cursor:pointer;text-align:start;font-weight:500;box-shadow:0 8px 0 #0004}
+#talk canvas{flex:none;width:76px;height:76px;border-radius:16px;background:#8f7be8}
+#talk b{display:block;color:#7a2fd0;font-size:16px}#talk p{margin:0;font-size:20px;line-height:1.5}#talk small{color:#6a5a96;font-size:14px}
+#talk div{flex:1}
+.full{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:16px}
+#card{background:#1c1440b8}
+#card>div{background:#fff;color:#2a1650;border-radius:26px;border:5px solid #ffd23f;padding:20px 22px;max-width:480px;width:100%;text-align:center}
+h1,h2{margin:0;font-weight:800;line-height:1.15}h1{font-size:clamp(52px,14vw,96px);color:#ffd23f;text-shadow:0 5px 0 #7a2fd0,0 10px 0 #0005}h2{font-size:34px}
+#card p{margin:10px 0;font-size:19px}#more{background:#efeaff;border-radius:14px;padding:10px 14px;text-align:start;font-size:17px!important}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+#start{text-align:center;align-content:space-between;background:linear-gradient(#1c1440f2 12%,#1c144000 42%,#1c144000 58%,#1c1440f2 78%)}
+#start p{margin:6px auto 0;font-size:20px;max-width:22em;text-shadow:0 2px 6px #000}
+#pan .b2,#card .b2{background:#e3dbff}
+#pan{background:#1c1440d9;place-items:start center}#pan>div{background:#fff;color:#2a1650;border-radius:24px;border:5px solid #ffd23f;padding:16px;max-width:620px;width:100%;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}.top h2{font-size:27px}
+.li{display:flex;width:100%;align-items:center;gap:12px;text-align:start;margin:9px 0;min-height:58px;background:#efeaff;box-shadow:0 4px 0 #cfc4f2;line-height:1.35;padding:8px 14px}.li.now{background:#ffd23f;box-shadow:0 4px 0 #c98a12}.li:disabled{opacity:.5;cursor:default}
+.li span{flex:1}.li small{display:block;font-weight:500;font-size:14px}.li em{font-style:normal;color:#b06a00;white-space:nowrap}.li.now em{color:#2a1650}.li i{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-style:normal;color:#fff}
+.scr{background:#1c1440;color:#7cffb2;border-radius:14px;padding:12px 14px;min-height:64px;direction:ltr;text-align:left;font:600 16px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.tk{display:flex;flex-wrap:wrap;gap:8px;direction:ltr;margin:12px 0}.tk button{font:600 16px ui-monospace,Menlo,Consolas,monospace;padding:4px 12px;background:#e3dbff;box-shadow:0 4px 0 #b9aee0}
+.why{background:#dff9ea;border-radius:12px;padding:8px 14px;margin:10px 0}.why.no{background:#ffe3ea}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:10px}.shop button{display:grid;justify-items:center;padding:6px;line-height:1.35;background:#efeaff;box-shadow:0 4px 0 #cfc4f2}.shop canvas{width:76px;height:96px}.shop .w{background:#ffd23f}
+details{background:#efeaff;border-radius:12px;padding:8px 14px;margin:8px 0}summary{font-weight:700;cursor:pointer;min-height:32px}details p{margin:8px 0;font-size:17px}
+.stars{color:#e59a00;font-size:36px;line-height:1.1}.clue{background:#2a1650;color:#fff;border-radius:14px;padding:10px 14px}
+#sf{display:grid;gap:10px;width:min(320px,86vw);padding-bottom:10px}#sf label{font-weight:700;font-size:20px}#sf button{min-height:56px;font-size:21px}
+#nm{font:700 22px Changa,Tahoma,sans-serif;text-align:center;min-height:56px;width:100%;border:4px solid #ffd23f;border-radius:16px;background:#fff;color:#2a1650;user-select:text;-webkit-user-select:text}
+#start #ne{margin:0;font-size:16px;color:#ffc2cf}#ne:empty{display:none}
+#who{display:block;font-size:14px;color:#7ee0ff}
+</style></head><body>
+<canvas id="cv" aria-label="عالم اللعبة"></canvas>
+<div id="hud" hidden><button id="mute" class="b2">صوت</button><div id="goal"><b id="who"></b><span id="gt"></span><div id="dots"></div></div><button id="skip" class="b2">مكتبي</button></div>
+<div id="slots" hidden></div>
+<button id="act" hidden></button>
+<div id="talk" role="button" tabindex="0" hidden><canvas width="152" height="152"></canvas><div><b></b><p aria-live="polite"></p><small>اضغط للمتابعة</small></div></div>
+<div id="card" class="full" hidden><div></div></div>
+<div id="pan" class="full" hidden><div role="dialog"></div></div>
+<div id="start" class="full"><div><h1>الظل الأخير</h1><p>يومك الأول في شركة مدار للتقنية. وهناك متسلل لا يعرفه أحد...</p></div><form id="sf"><label for="nm">اكتب اسمك لبطاقة الموظف</label><input id="nm" maxlength="14" autocomplete="off" enterkeyhint="go" placeholder="اسمك"><p id="ne" role="alert"></p><button id="sb">ابدأ العمل</button></form></div>
+<script src="art.js"></script><script src="engine.js"></script><script src="rooms.js"></script><script src="kinds.js"></script><script src="stages.js"></script><script src="hub.js"></script>
+</body></html>

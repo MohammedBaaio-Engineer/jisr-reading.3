@@ -1,0 +1,6 @@
+{
+  "appId": "app.jisr.shadow",
+  "appName": "الظل الأخير",
+  "webDir": "www",
+  "android": { "allowMixedContent": false, "backgroundColor": "#1C1440", "adjustMarginsForEdgeToEdge": "auto" }
+}
